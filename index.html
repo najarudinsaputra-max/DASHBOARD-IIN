@@ -373,10 +373,34 @@
             <div class="glass-card p-5 lg:col-span-8 flex flex-col">
               <div class="mb-4">
                 <h3 class="text-sm sm:text-base font-bold text-gray-800">Peringkat Top Petugas</h3>
-                <p class="text-[11px] text-gray-500">Berdasarkan total Work Order gabungan (Corrective + Preventive)</p>
+                <p class="text-[11px] text-gray-500">Dipisah berdasarkan Work Order Corrective dan Preventive (tidak digabung)</p>
               </div>
-              <div class="relative flex-1 min-h-[230px]">
-                <canvas id="chart-top-petugas"></canvas>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1">
+                <div class="rounded-2xl bg-orange-50/50 border border-orange-100 p-3.5 flex flex-col">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-orange-700 flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full bg-[#F97316]"></span>
+                      Top Petugas Corrective
+                    </span>
+                    <span class="text-[10px] font-semibold text-orange-600 bg-white px-2 py-0.5 rounded-full border border-orange-100">WO</span>
+                  </div>
+                  <div class="relative flex-1 min-h-[200px]">
+                    <canvas id="chart-top-corrective"></canvas>
+                  </div>
+                </div>
+
+                <div class="rounded-2xl bg-teal-50/50 border border-teal-100 p-3.5 flex flex-col">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-teal-800 flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full bg-[#14B8A6]"></span>
+                      Top Petugas Preventive
+                    </span>
+                    <span class="text-[10px] font-semibold text-teal-700 bg-white px-2 py-0.5 rounded-full border border-teal-100">WO</span>
+                  </div>
+                  <div class="relative flex-1 min-h-[200px]">
+                    <canvas id="chart-top-preventive"></canvas>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -678,7 +702,8 @@
       woCompare: null,
       jamArea: null,
       donut: null,
-      topPetugas: null
+      topCorrective: null,
+      topPreventive: null
     };
 
     // Seed data strictly ONLY when IS_PREVIEW === true
@@ -979,9 +1004,17 @@
       const corrJamArr = labels.map(k => petugasMap[k].corrJam);
       const prevJamArr = labels.map(k => petugasMap[k].prevJam);
 
-      const topSorted = labels
-        .map(name => ({ name, totalWO: petugasMap[name].corrWO + petugasMap[name].prevWO }))
-        .sort((a, b) => b.totalWO - a.totalWO);
+      const topCorrective = labels
+        .map(name => ({ name, wo: petugasMap[name].corrWO }))
+        .filter(x => x.wo > 0)
+        .sort((a, b) => b.wo - a.wo)
+        .slice(0, 5);
+
+      const topPreventive = labels
+        .map(name => ({ name, wo: petugasMap[name].prevWO }))
+        .filter(x => x.wo > 0)
+        .sort((a, b) => b.wo - a.wo)
+        .slice(0, 5);
 
       // Destroy previous chart instances safely
       Object.values(charts).forEach(c => { if (c) c.destroy(); });
@@ -1049,13 +1082,14 @@
         }
       });
 
-      // 3. Donut Chart: Proporsi Beban Kerja
+      // 3. Donut Chart: Proporsi Beban Kerja (WO Corrective vs Preventive)
+      const totalWO = sumCorrWO + sumPrevWO;
       charts.donut = new Chart(document.getElementById('chart-proportion-donut'), {
         type: 'doughnut',
         data: {
           labels: ['Corrective', 'Preventive'],
           datasets: [{
-            data: (sumCorrWO + sumPrevWO) > 0 ? [sumCorrWO, sumPrevWO] : [1, 1],
+            data: totalWO > 0 ? [sumCorrWO, sumPrevWO] : [0, 0],
             backgroundColor: ['#F97316', '#14B8A6'],
             borderWidth: 0,
             hoverOffset: 6
@@ -1064,24 +1098,24 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          cutout: '66%',
+          cutout: '68%',
           plugins: {
-            legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14 } }
+            legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 14 } }
           }
         }
       });
 
-      // 4. Horizontal Bar Chart: Top Petugas Total WO
-      charts.topPetugas = new Chart(document.getElementById('chart-top-petugas'), {
+      // 4. Horizontal Bar Charts: Top Petugas Corrective & Preventive (Terpisah)
+      charts.topCorrective = new Chart(document.getElementById('chart-top-corrective'), {
         type: 'bar',
         data: {
-          labels: topSorted.length ? topSorted.map(x => x.name) : ['Belum ada data'],
+          labels: topCorrective.length ? topCorrective.map(x => x.name) : ['Belum ada data'],
           datasets: [{
-            label: 'Total WO Gabungan',
-            data: topSorted.length ? topSorted.map(x => x.totalWO) : [0],
-            backgroundColor: ['#0B5B57', '#14B8A6', '#3B82F6', '#F97316', '#F59E0B'],
-            borderRadius: 10,
-            barThickness: 28
+            label: 'WO Corrective',
+            data: topCorrective.length ? topCorrective.map(x => x.wo) : [0],
+            backgroundColor: '#F97316',
+            borderRadius: 8,
+            barThickness: 22
           }]
         },
         options: {
@@ -1090,7 +1124,31 @@
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { beginAtZero: true, grid: { color: '#F1F5F9' } },
+            x: { beginAtZero: true, grid: { color: '#FFEDD5' } },
+            y: { grid: { display: false } }
+          }
+        }
+      });
+
+      charts.topPreventive = new Chart(document.getElementById('chart-top-preventive'), {
+        type: 'bar',
+        data: {
+          labels: topPreventive.length ? topPreventive.map(x => x.name) : ['Belum ada data'],
+          datasets: [{
+            label: 'WO Preventive',
+            data: topPreventive.length ? topPreventive.map(x => x.wo) : [0],
+            backgroundColor: '#14B8A6',
+            borderRadius: 8,
+            barThickness: 22
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, grid: { color: '#CCFBF1' } },
             y: { grid: { display: false } }
           }
         }
