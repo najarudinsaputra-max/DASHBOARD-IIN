@@ -2,19 +2,17 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>CORRECTIVE DAN PREVENTIVE - Dashboard Interaktif</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#075E5E" />
+  <title>WO Analytics — Dashboard Penilaian Petugas</title>
 
-  <!-- PWA Meta & Dynamic Manifest (Injected via JS Data URI) -->
-  <meta name="theme-color" content="#0B5B57" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link id="pwa-manifest" rel="manifest" href="" />
+  <!-- PWA Manifest via Data URI -->
+  <link rel="manifest" href='data:application/manifest+json;utf-8,{"name":"WO Analytics Dashboard","short_name":"WO Dashboard","start_url":".","display":"standalone","background_color":"#F4F7F6","theme_color":"#075E5E","icons":[{"src":"data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%23075E5E%22/><text x=%2250%25%22 y=%2258%25%22 font-size=%2245%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22sans-serif%22 font-weight=%22bold%22>WO</text></svg>","sizes":"192x192","type":"image/svg+xml"}]}' />
 
-  <!-- Google Fonts: Inter -->
+  <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -22,1207 +20,1817 @@
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+          },
           colors: {
-            brand: {
-              dark: '#0B5B57',
-              darker: '#07423F',
-              teal: '#14B8A6',
-              blue: '#3B82F6',
-              orange: '#F97316',
-              amber: '#F59E0B',
-              bg: '#F4F7F6'
-            }
+            canvas: '#F4F7F6',
+            sidebar: '#075E5E',
+            'accent-teal': '#1BC5BD',
+            'accent-blue': '#3B9EEB',
+            'accent-orange': '#F58350',
+            'accent-amber': '#FBC514',
+            'accent-red': '#D9363E',
+          },
+          boxShadow: {
+            card: '0 4px 20px -4px rgba(7, 94, 94, 0.06), 0 2px 6px -2px rgba(0, 0, 0, 0.03)',
           }
         }
       }
     };
   </script>
 
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
   <!-- Chart.js CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-
-  <!-- Font Awesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- SheetJS (XLSX) CDN untuk baca CSV/Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
-    /* Full Page Overlay to cover any host/Blogger elements cleanly */
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background-color: #F4F7F6;
-      font-family: 'Inter', sans-serif;
-      color: #1F2937;
-      overflow-x: hidden;
+    @media print {
+      #desktop-sidebar, #mobile-bottom-nav, #top-header, .no-print { display: none !important; }
+      #main-content { margin-left: 0 !important; padding: 0 !important; }
+      body { background: #FFFFFF !important; }
+      .shadow-card { box-shadow: none !important; border: 1px solid #E2E8F0 !important; }
     }
 
-    #app-root {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      overflow-y: auto;
-      background-color: #F4F7F6;
-      z-index: 9999;
-    }
-
-    /* Glassmorphism & Card Styling */
-    .glass-card {
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.6);
-      box-shadow: 0 8px 24px rgba(11, 91, 87, 0.06);
-      border-radius: 1.25rem;
-    }
-
-    .kpi-pill {
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .kpi-pill:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
-    }
-
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
-
-    /* Responsive Sidebar vs Mobile Bottom Nav */
-    @media (max-width: 768px) {
-      .desktop-sidebar { display: none !important; }
-      .mobile-bottom-nav { display: flex !important; }
-      .main-content-area {
-        margin-left: 0 !important;
-        padding-bottom: 5.5rem !important;
-      }
-    }
-    @media (min-width: 769px) {
-      .desktop-sidebar { display: flex !important; }
-      .mobile-bottom-nav { display: none !important; }
-      .main-content-area { margin-left: 260px !important; }
-    }
-
-    /* Subtle Fade Animation */
-    .fade-in {
-      animation: fadeIn 0.25s ease-in-out;
-    }
+    .fade-in { animation: fadeIn 0.25s ease-out; }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
   </style>
 </head>
-<body>
+<body class="bg-canvas text-slate-800 font-sans antialiased overflow-x-hidden">
 
-  <!-- Full-Page App Container -->
-  <div id="app-root">
+  <!-- ==================== GLOBAL TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed top-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- GLOBAL TOAST NOTIFICATION -->
-    <div id="toast-container" class="fixed top-4 right-4 z-[10050] flex flex-col gap-2 pointer-events-none"></div>
-
-    <!-- PREVIEW MODE BANNER (Only visible when IS_PREVIEW === true) -->
-    <div id="preview-banner" class="hidden bg-amber-500 text-white text-xs font-semibold px-4 py-1.5 text-center shadow-sm sticky top-0 z-[10040]">
-      <i class="fa-solid fa-flask mr-1.5"></i> MODE PREVIEW (In-Memory Demo) — Ubah <code>IS_PREVIEW = false</code> di kode untuk koneksi Firebase murni.
-    </div>
-
-    <!-- ========================================================= -->
-    <!-- LOGIN VIEW                                                -->
-    <!-- ========================================================= -->
-    <div id="login-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#0B5B57] via-[#0E6E69] to-[#14B8A6]">
-      <div class="w-full max-w-md glass-card p-6 sm:p-8 rounded-3xl shadow-2xl fade-in">
-        <!-- Brand Header -->
-        <div class="text-center mb-6">
-          <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#0B5B57] text-white shadow-lg mb-3">
-            <i class="fa-solid fa-screwdriver-wrench text-2xl"></i>
-          </div>
-          <h1 class="text-xl sm:text-2xl font-extrabold text-[#0B5B57] tracking-tight">CORRECTIVE DAN PREVENTIVE</h1>
-          <p class="text-xs sm:text-sm text-gray-500 mt-1">Dashboard Pemantauan Work Order &amp; Jam Kerja</p>
+  <!-- ==================== MODAL KONFIRMASI KUSTOM ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 fade-in">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-red-50 text-accent-red flex items-center justify-center">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
         </div>
-
-        <!-- Role Switch Tabs -->
-        <div class="grid grid-cols-2 bg-gray-100 p-1 rounded-2xl mb-6">
-          <button type="button" id="tab-login-admin" onclick="switchLoginRole('admin')" class="py-2.5 text-sm font-semibold rounded-xl transition-all bg-white text-[#0B5B57] shadow-sm">
-            <i class="fa-solid fa-user-shield mr-1.5"></i> Admin
-          </button>
-          <button type="button" id="tab-login-user" onclick="switchLoginRole('user')" class="py-2.5 text-sm font-semibold rounded-xl transition-all text-gray-500 hover:text-gray-700">
-            <i class="fa-solid fa-user-gear mr-1.5"></i> Petugas
-          </button>
-        </div>
-
-        <!-- Login Form -->
-        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
-          <div>
-            <label id="login-id-label" class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Email Admin</label>
-            <div class="relative">
-              <i id="login-id-icon" class="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"></i>
-              <input id="login-identifier" type="text" required placeholder="admin@demo.com" class="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 focus:border-[#14B8A6] focus:ring-2 focus:ring-[#14B8A6]/20 outline-none text-sm transition-all bg-white" />
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Password</label>
-            <div class="relative">
-              <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"></i>
-              <input id="login-password" type="password" required placeholder="••••••••" class="w-full pl-10 pr-10 py-3 rounded-xl border border-gray-200 focus:border-[#14B8A6] focus:ring-2 focus:ring-[#14B8A6]/20 outline-none text-sm transition-all bg-white" />
-              <button type="button" onclick="togglePasswordVisibility('login-password', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                <i class="fa-regular fa-eye"></i>
-              </button>
-            </div>
-          </div>
-
-          <div id="login-error" class="hidden text-xs font-medium text-red-600 bg-red-50 border border-red-100 rounded-xl p-3"></div>
-
-          <button type="submit" id="login-submit-btn" class="w-full py-3.5 rounded-xl bg-[#0B5B57] hover:bg-[#07423F] text-white font-semibold text-sm shadow-lg shadow-[#0B5B57]/25 transition-all flex items-center justify-center gap-2">
-            <span>Masuk ke Dashboard</span>
-            <i class="fa-solid fa-arrow-right"></i>
-          </button>
-        </form>
-
-        <!-- Demo Credentials Info (Shown ONLY in Preview Mode) -->
-        <div id="preview-login-info" class="hidden mt-6 p-3.5 rounded-2xl bg-teal-50 border border-teal-100 text-xs text-[#0B5B57]">
-          <p class="font-bold mb-1.5"><i class="fa-solid fa-circle-info mr-1"></i> Akun Demo (Mode Preview):</p>
-          <div class="grid grid-cols-1 gap-1 text-[11px] font-mono">
-            <div><span class="font-bold">Admin:</span> admin@demo.com / admin123</div>
-            <div><span class="font-bold">Petugas:</span> joni01 / 123456</div>
-          </div>
-        </div>
+        <h3 id="confirm-title" class="text-base font-bold text-slate-800">Konfirmasi Hapus</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-6">Apakah Anda yakin ingin menghapus data ini?</p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-accent-red hover:bg-red-700 transition">Ya, Hapus</button>
       </div>
     </div>
+  </div>
 
-    <!-- ========================================================= -->
-    <!-- MAIN DASHBOARD APP SHELL                                  -->
-    <!-- ========================================================= -->
-    <div id="app-shell" class="hidden min-h-screen w-full">
+  <!-- ==================== HALAMAN LOGIN HYBRID ==================== -->
+  <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-canvas p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-card overflow-hidden border border-slate-100 my-auto fade-in">
+      <div class="bg-sidebar px-6 py-7 text-center text-white relative">
+        <div class="w-12 h-12 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center mx-auto mb-3 border border-white/20">
+          <i data-lucide="clipboard-check" class="w-6 h-6 text-accent-amber"></i>
+        </div>
+        <h1 class="text-xl font-bold tracking-tight">WO Analytics Sumatra</h1>
+        <p class="text-xs text-[#A7C7C7] mt-1">Dashboard Penilaian Petugas Work Order</p>
+        <div id="login-preview-badge" class="hidden mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent-amber/20 border border-accent-amber/40 text-accent-amber text-[11px] font-semibold">
+          <span class="w-1.5 h-1.5 rounded-full bg-accent-amber animate-pulse"></span>
+          Mode Preview (Demo In-Memory)
+        </div>
+      </div>
 
-      <!-- DESKTOP FIXED SIDEBAR -->
-      <aside class="desktop-sidebar fixed top-0 left-0 bottom-0 w-[260px] bg-[#0B5B57] text-white flex-col justify-between p-5 z-40 shadow-xl">
+      <div class="px-6 pt-5">
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl">
+          <button type="button" id="tab-login-admin" class="py-2 text-xs font-bold rounded-lg bg-white text-sidebar shadow-sm transition">Login Admin</button>
+          <button type="button" id="tab-login-petugas" class="py-2 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-700 transition">Login Petugas</button>
+        </div>
+      </div>
+
+      <form id="form-login-admin" class="p-6 space-y-4">
         <div>
-          <!-- Logo & Title -->
-          <div class="flex items-center gap-3 mb-8 px-1">
-            <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-white shrink-0">
-              <i class="fa-solid fa-screwdriver-wrench text-lg"></i>
-            </div>
-            <div class="leading-tight">
-              <div class="text-sm font-extrabold tracking-wide">CORRECTIVE</div>
-              <div class="text-[11px] font-semibold text-teal-200">&amp; PREVENTIVE</div>
-            </div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Email Admin</label>
+          <div class="relative">
+            <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="email" id="admin-email" required placeholder="admin@sumatra.id" class="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar transition" />
           </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Password</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="password" id="admin-password" required placeholder="••••••••" class="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar transition" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-sidebar hover:bg-[#054a4a] text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i> Masuk sebagai Admin
+        </button>
+        <div id="demo-hint-admin" class="hidden rounded-xl bg-teal-50 border border-teal-100 p-3 text-[11px] text-slate-600">
+          <p class="font-bold text-sidebar mb-1">Akun Demo Admin:</p>
+          <p>Email: <code class="font-mono font-semibold">admin@sumatra.id</code> | Pass: <code class="font-mono font-semibold">admin123</code></p>
+        </div>
+      </form>
 
-          <div class="text-[10px] font-bold uppercase tracking-widest text-teal-200/70 px-3 mb-2">Menu Utama</div>
-          <nav class="space-y-1.5">
-            <button onclick="navigateTo('overview')" data-nav="overview" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-white/15 text-white border-l-4 border-[#F59E0B]">
-              <i class="fa-solid fa-chart-pie w-5 text-center"></i>
-              <span>Dashboard Overview</span>
-            </button>
-            <button onclick="navigateTo('corrective')" data-nav="corrective" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-teal-100 hover:bg-white/10 hover:text-white border-l-4 border-transparent">
-              <i class="fa-solid fa-triangle-exclamation w-5 text-center"></i>
-              <span>Data Corrective</span>
-            </button>
-            <button onclick="navigateTo('preventive')" data-nav="preventive" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-teal-100 hover:bg-white/10 hover:text-white border-l-4 border-transparent">
-              <i class="fa-solid fa-shield-halved w-5 text-center"></i>
-              <span>Data Preventive</span>
-            </button>
-            <button onclick="navigateTo('petugas')" data-nav="petugas" id="nav-btn-petugas" class="nav-btn admin-only w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-teal-100 hover:bg-white/10 hover:text-white border-l-4 border-transparent">
-              <i class="fa-solid fa-users-gear w-5 text-center"></i>
-              <span>Manajemen Petugas</span>
-            </button>
-          </nav>
+      <form id="form-login-petugas" class="hidden p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">NIP Petugas</label>
+          <div class="relative">
+            <i data-lucide="id-card" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="petugas-nip" required placeholder="Contoh: 185855" class="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar transition" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Password</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="password" id="petugas-password" required placeholder="••••••••" class="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar transition" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-accent-teal hover:bg-[#15a8a0] text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i> Masuk sebagai Petugas
+        </button>
+        <div id="demo-hint-petugas" class="hidden rounded-xl bg-amber-50 border border-amber-100 p-3 text-[11px] text-slate-600 space-y-1">
+          <p class="font-bold text-amber-800">Akun Demo Petugas:</p>
+          <p>1. NIP: <code class="font-mono font-semibold">185855</code> | Pass: <code class="font-mono font-semibold">123456</code> (M. ISROQ ALQOFAR)</p>
+          <p>2. NIP: <code class="font-mono font-semibold">115118</code> | Pass: <code class="font-mono font-semibold">123456</code> (JONI SAFRIZAL)</p>
+        </div>
+      </form>
+    </div>
+  </div>
 
-          <div class="text-[10px] font-bold uppercase tracking-widest text-teal-200/70 px-3 mt-6 mb-2">Akun</div>
-          <nav class="space-y-1.5">
-            <button onclick="navigateTo('profil')" data-nav="profil" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-teal-100 hover:bg-white/10 hover:text-white border-l-4 border-transparent">
-              <i class="fa-solid fa-circle-user w-5 text-center"></i>
-              <span>Profil / Logout</span>
-            </button>
-          </nav>
+  <!-- ==================== SHELL APLIKASI UTAMA ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex">
+
+    <!-- DESKTOP FIXED LEFT SIDEBAR (#075E5E) -->
+    <aside id="desktop-sidebar" class="hidden lg:flex flex-col justify-between fixed left-3 top-3 bottom-3 w-60 bg-sidebar rounded-2xl p-4 text-white z-30 shadow-lg">
+      <div>
+        <div class="flex items-center gap-2.5 px-2 py-2 mb-6">
+          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center border border-white/20">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 text-accent-amber"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-extrabold tracking-tight leading-none">WOTrack</h2>
+            <p class="text-[10px] text-[#A7C7C7] mt-0.5 font-medium">Sumatra Corrective</p>
+          </div>
         </div>
 
-        <!-- Sidebar Bottom Card -->
-        <div class="bg-[#07423F] rounded-2xl p-4 border border-white/10">
-          <div class="text-xs font-bold text-white mb-1">Status Koneksi</div>
-          <div id="sidebar-mode-badge" class="flex items-center gap-2 text-[11px] text-teal-200">
-            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-            <span>Mode Preview (Lokal)</span>
-          </div>
-          <button onclick="handleLogout()" class="mt-3 w-full py-2 rounded-xl bg-[#F59E0B] hover:bg-amber-500 text-gray-900 font-bold text-xs transition-all">
-            <i class="fa-solid fa-right-from-bracket mr-1"></i> Keluar
+        <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-[#A7C7C7]/80 mb-2">MENU</p>
+        <nav class="space-y-1" id="desktop-nav">
+          <button data-page="dashboard" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition">
+            <span class="flex items-center gap-3"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard</span>
+            <span id="sidebar-wo-badge" class="px-1.5 py-0.5 rounded-md bg-accent-orange text-white text-[10px] font-bold">0</span>
+          </button>
+          <button data-page="work-orders" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="clipboard-list" class="w-4 h-4"></i> Data Work Order
+          </button>
+          <button data-page="petugas" class="nav-btn admin-only w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="users" class="w-4 h-4"></i> Daftar Petugas
+          </button>
+          <button data-page="laporan" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Laporan & Export
+          </button>
+        </nav>
+
+        <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-[#A7C7C7]/80 mt-6 mb-2">OTHER</p>
+        <nav class="space-y-1">
+          <button data-page="settings" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="settings" class="w-4 h-4"></i> Pengaturan
+          </button>
+          <button id="desktop-logout-btn" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-[#A7C7C7] hover:text-white hover:bg-white/10 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+          </button>
+        </nav>
+      </div>
+
+      <div class="rounded-2xl bg-gradient-to-br from-[#0a7474] to-[#054545] p-4 border border-white/10 relative overflow-hidden">
+        <div class="relative z-10">
+          <p class="text-xs font-bold leading-snug mb-3">Tingkatkan Efisiensi Kerja Tim Lapangan</p>
+          <button data-page="laporan" class="nav-cta-btn w-full py-2 rounded-lg bg-accent-amber hover:bg-yellow-400 text-slate-900 text-xs font-bold shadow-sm transition">
+            Lihat Rekap
           </button>
         </div>
-      </aside>
+        <div class="w-16 h-16 rounded-full bg-accent-orange/20 absolute -bottom-4 -right-4"></div>
+      </div>
+    </aside>
 
-      <!-- MAIN CONTENT AREA -->
-      <main class="main-content-area min-h-screen p-4 sm:p-6 lg:p-8 transition-all">
+    <!-- MAIN CONTENT AREA -->
+    <div id="main-content" class="flex-1 lg:ml-[264px] flex flex-col min-h-screen pb-24 lg:pb-8">
 
-        <!-- TOP HEADER BAR -->
-        <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
-          <div>
-            <h2 id="page-title" class="text-xl sm:text-2xl font-extrabold text-gray-800 tracking-tight">Dashboard Overview</h2>
-            <p id="page-subtitle" class="text-xs sm:text-sm text-gray-500">Ringkasan performa Corrective &amp; Preventive Maintenance</p>
+      <!-- TOP HEADER BAR -->
+      <header id="top-header" class="sticky top-0 z-20 bg-canvas/90 backdrop-blur-md px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/60">
+        <div class="flex items-center gap-3">
+          <div class="lg:hidden w-8 h-8 rounded-lg bg-sidebar text-white flex items-center justify-center">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-accent-amber"></i>
           </div>
-          <div class="flex flex-wrap items-center gap-3">
-            <!-- Filter Periode Bulan -->
-            <div id="dashboard-period-filter" class="flex items-center gap-2 bg-white px-3.5 py-2 rounded-2xl shadow-sm border border-gray-100">
-              <i class="fa-regular fa-calendar text-[#0B5B57] text-sm"></i>
-              <label for="filter-periode" class="text-xs font-semibold text-gray-500">Periode:</label>
-              <select id="filter-periode" onchange="handlePeriodFilterChange(this.value)" class="text-xs sm:text-sm font-bold text-gray-800 bg-transparent outline-none cursor-pointer">
-                <option value="ALL">Semua Bulan</option>
+          <div>
+            <h1 id="page-title" class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight leading-none">Dashboard</h1>
+            <div id="header-preview-pill" class="hidden mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Mode Preview (Demo)
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <div id="sheet-mode-wrapper" class="relative flex items-center">
+            <i data-lucide="layers" class="w-4 h-4 text-accent-teal absolute left-3 pointer-events-none"></i>
+            <select id="dropdown-sheet-mode" class="pl-9 pr-7 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar cursor-pointer transition">
+              <option value="corrective" selected>Corrective</option>
+              <option value="preventive">Preventive</option>
+              <option value="all">Semua Sheet</option>
+            </select>
+          </div>
+
+          <div id="petugas-filter-wrapper" class="relative flex items-center">
+            <i data-lucide="user-check" class="w-4 h-4 text-sidebar absolute left-3 pointer-events-none"></i>
+            <select id="dropdown-petugas" class="pl-9 pr-8 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar cursor-pointer transition min-w-[190px]">
+              <option value="ALL">Semua Petugas</option>
+            </select>
+          </div>
+
+          <button id="btn-refresh" title="Muat Ulang Data" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-sidebar hover:border-sidebar/40 transition shadow-sm">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+
+          <button id="btn-notif" title="Notifikasi Status" class="relative p-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-sidebar transition shadow-sm">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="notif-dot" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent-red text-white text-[9px] font-bold flex items-center justify-center">0</span>
+          </button>
+
+          <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
+            <div id="user-avatar" class="w-9 h-9 rounded-full bg-sidebar text-white font-bold text-xs flex items-center justify-center shadow-sm">AD</div>
+            <div class="hidden sm:block leading-tight">
+              <p id="user-display-name" class="text-xs font-bold text-slate-800">Admin</p>
+              <p id="user-display-role" class="text-[10px] font-medium text-slate-400">Administrator</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- CONTAINER HALAMAN -->
+      <main class="px-4 sm:px-6 pt-5 space-y-5 flex-1">
+
+        <!-- PAGE 1: DASHBOARD -->
+        <section id="page-dashboard" class="space-y-5 fade-in">
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl p-5 shadow-card border border-slate-100">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="text-sm sm:text-base font-bold text-slate-800">Overview Kinerja WO</h2>
+                <span id="overview-petugas-label" class="text-[11px] font-semibold text-sidebar bg-teal-50 px-2.5 py-1 rounded-full">Semua Petugas</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="bg-accent-teal rounded-xl p-4 text-white flex items-center justify-between sm:block shadow-sm">
+                  <p id="kpi-total-wo" class="text-2xl sm:text-3xl font-extrabold tracking-tight">0</p>
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-white/90 sm:mt-1">Total ID WO</p>
+                </div>
+                <div class="bg-accent-blue rounded-xl p-4 text-white flex items-center justify-between sm:block shadow-sm">
+                  <p id="kpi-total-durasi" class="text-2xl sm:text-3xl font-extrabold tracking-tight">0</p>
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-white/90 sm:mt-1">Durasi Kerja (Jam)</p>
+                </div>
+                <div class="bg-accent-orange rounded-xl p-4 text-white flex items-center justify-between sm:block shadow-sm">
+                  <p id="kpi-wo-selesai" class="text-2xl sm:text-3xl font-extrabold tracking-tight">0</p>
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-white/90 sm:mt-1">WO Selesai</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-card border border-slate-100">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="text-sm sm:text-base font-bold text-slate-800">Overview Status & Sumber</h2>
+                <span class="text-[11px] font-medium text-slate-400">Real-time Metrics</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="bg-accent-teal rounded-xl p-4 text-white flex items-center justify-between sm:block shadow-sm">
+                  <p id="kpi-wo-proses" class="text-2xl sm:text-3xl font-extrabold tracking-tight">0</p>
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-white/90 sm:mt-1">Sedang Dikerjakan</p>
+                </div>
+                <div class="bg-accent-orange rounded-xl p-4 text-white flex items-center justify-between sm:block shadow-sm">
+                  <p id="kpi-wo-sendback" class="text-2xl sm:text-3xl font-extrabold tracking-tight">0</p>
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-white/90 sm:mt-1">Send Back</p>
+                </div>
+                <div class="bg-accent-blue rounded-xl p-4 text-white flex items-center justify-between sm:block shadow-sm">
+                  <p id="kpi-total-manpower" class="text-2xl sm:text-3xl font-extrabold tracking-tight">0</p>
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-white/90 sm:mt-1">Manpower Aktif</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-4 bg-white rounded-2xl p-5 shadow-card border border-slate-100 flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-800">Durasi Kerja (Jam)</h3>
+                  <p class="text-[11px] text-slate-400">Total per Bulan</p>
+                </div>
+                <span id="chart-durasi-total-pill" class="px-2.5 py-1 rounded-full bg-teal-50 text-sidebar text-[11px] font-bold">0 Jam</span>
+              </div>
+              <div class="relative flex-1 min-h-[220px]">
+                <canvas id="chart-bar-durasi"></canvas>
+              </div>
+            </div>
+
+            <div class="lg:col-span-8 bg-white rounded-2xl p-5 shadow-card border border-slate-100 flex flex-col">
+              <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-800">Tren Penyelesaian Work Order</h3>
+                  <p class="text-[11px] text-slate-400">Distribusi WO per Bulan berdasarkan status</p>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-500">
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-accent-teal"></span>Selesai</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-accent-blue"></span>Total WO</span>
+                </div>
+              </div>
+              <div class="relative flex-1 min-h-[220px]">
+                <canvas id="chart-area-tren"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-3 bg-white rounded-2xl p-5 shadow-card border border-slate-100 flex flex-col">
+              <h3 class="text-sm font-bold text-slate-800 mb-1">Proporsi Status</h3>
+              <p class="text-[11px] text-slate-400 mb-3">Selesai, Proses & Send Back</p>
+              <div class="relative flex-1 min-h-[190px]">
+                <canvas id="chart-donut-status"></canvas>
+              </div>
+              <div class="flex justify-center gap-3 mt-3 text-[11px] font-semibold text-slate-600 flex-wrap">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-accent-teal"></span>Selesai</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-accent-amber"></span>Proses</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-accent-red"></span>Send Back</span>
+              </div>
+            </div>
+
+            <div class="lg:col-span-3 bg-white rounded-2xl p-5 shadow-card border border-slate-100 flex flex-col">
+              <h3 class="text-sm font-bold text-slate-800 mb-1">Sumber Corrective</h3>
+              <p class="text-[11px] text-slate-400 mb-3">Distribusi Corrective vs Helpdesk</p>
+              <div class="relative flex-1 min-h-[210px]">
+                <canvas id="chart-hbar-sumber"></canvas>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 bg-white rounded-2xl p-5 shadow-card border border-slate-100 flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-800">Detail Penilaian Work Order</h3>
+                  <p class="text-[11px] text-slate-400">6 poin penilaian wajib sesuai filter petugas</p>
+                </div>
+                <button data-page="work-orders" class="nav-cta-btn text-xs font-bold text-sidebar hover:underline">Kelola →</button>
+              </div>
+              <div class="overflow-x-auto flex-1">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-slate-100 text-[10px] uppercase text-slate-400 font-bold tracking-wider">
+                      <th class="py-2 pr-2">ID WO</th>
+                      <th class="py-2 pr-2">Nama WO</th>
+                      <th class="py-2 pr-2">Status</th>
+                      <th class="py-2 pr-2">Sumber</th>
+                      <th class="py-2 pr-2 text-right">Durasi (Jam)</th>
+                      <th class="py-2">Manpower</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboard-wo-tbody" class="divide-y divide-slate-50"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 2: DATA WORK ORDER -->
+        <section id="page-work-orders" class="hidden space-y-5 fade-in">
+          <div class="bg-white rounded-2xl p-5 shadow-card border border-slate-100">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div>
+                <h2 class="text-base font-bold text-slate-800">Manajemen Data Work Order</h2>
+                <p class="text-xs text-slate-400">Sinkronisasi otomatis Google Sheets (hemat baca/tulis Firestore) & CRUD manual</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-open-import" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-accent-teal hover:bg-[#15a8a0] text-white text-xs font-bold shadow-sm transition">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i> Hubungkan Spreadsheet
+                </button>
+                <button id="btn-delete-db-wo" class="admin-only inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-accent-red border border-red-200 text-xs font-bold shadow-sm transition">
+                  <i data-lucide="database-zap" class="w-4 h-4"></i> Hapus Database
+                </button>
+                <button id="btn-add-wo" class="admin-only inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sidebar hover:bg-[#054a4a] text-white text-xs font-bold shadow-sm transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i> Tambah Work Order
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 mb-4">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="wo-search-input" placeholder="Cari ID WO, Nama WO, atau Manpower..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar" />
+              </div>
+              <select id="wo-status-filter" class="px-3 py-2 text-xs font-semibold text-slate-600 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar">
+                <option value="ALL">Semua Status</option>
+                <option value="Selesai">Selesai</option>
+                <option value="Sedang Dikerjakan">Sedang Dikerjakan</option>
+                <option value="Send Back">Send Back</option>
               </select>
             </div>
 
-            <div class="flex items-center gap-3 bg-white px-3.5 py-2 rounded-2xl shadow-sm border border-gray-100">
-              <div class="w-9 h-9 rounded-full bg-[#0B5B57] text-white flex items-center justify-center font-bold text-sm" id="header-avatar">A</div>
-              <div class="leading-tight pr-1">
-                <div id="header-user-name" class="text-xs sm:text-sm font-bold text-gray-800">Administrator</div>
-                <div id="header-user-role" class="text-[11px] font-medium text-[#14B8A6]">Admin</div>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        <!-- ===================================================== -->
-        <!-- SECTION 1: DASHBOARD OVERVIEW                         -->
-        <!-- ===================================================== -->
-        <section id="view-overview" class="page-view space-y-6 fade-in">
-
-          <!-- 6 KPI Summary Cards (2 Groups matching Reference) -->
-          <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
-            <!-- Corrective Overview Card -->
-            <div class="glass-card p-5">
-              <div class="flex items-center justify-between mb-4">
-                <h3 class="text-sm font-bold text-gray-800 flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full bg-[#F97316]"></span>
-                  Corrective Overview
-                </h3>
-                <span class="text-[11px] font-semibold text-orange-600 bg-orange-50 px-2.5 py-1 rounded-full">Reaktif</span>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div class="kpi-pill rounded-2xl bg-[#14B8A6] text-white p-4 shadow-sm">
-                  <div id="kpi-corr-wo" class="text-2xl sm:text-3xl font-extrabold">0</div>
-                  <div class="text-[11px] font-semibold uppercase tracking-wider text-teal-100 mt-1">Total WO</div>
-                </div>
-                <div class="kpi-pill rounded-2xl bg-[#3B82F6] text-white p-4 shadow-sm">
-                  <div id="kpi-corr-jam" class="text-2xl sm:text-3xl font-extrabold">0</div>
-                  <div class="text-[11px] font-semibold uppercase tracking-wider text-blue-100 mt-1">Jam Kerja</div>
-                </div>
-                <div class="kpi-pill rounded-2xl bg-[#F97316] text-white p-4 shadow-sm">
-                  <div id="kpi-corr-petugas" class="text-2xl sm:text-3xl font-extrabold">0</div>
-                  <div class="text-[11px] font-semibold uppercase tracking-wider text-orange-100 mt-1">Petugas Aktif</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Preventive Overview Card -->
-            <div class="glass-card p-5">
-              <div class="flex items-center justify-between mb-4">
-                <h3 class="text-sm font-bold text-gray-800 flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full bg-[#14B8A6]"></span>
-                  Preventive Overview
-                </h3>
-                <span class="text-[11px] font-semibold text-teal-600 bg-teal-50 px-2.5 py-1 rounded-full">Terjadwal</span>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div class="kpi-pill rounded-2xl bg-[#14B8A6] text-white p-4 shadow-sm">
-                  <div id="kpi-prev-wo" class="text-2xl sm:text-3xl font-extrabold">0</div>
-                  <div class="text-[11px] font-semibold uppercase tracking-wider text-teal-100 mt-1">Total WO</div>
-                </div>
-                <div class="kpi-pill rounded-2xl bg-[#3B82F6] text-white p-4 shadow-sm">
-                  <div id="kpi-prev-jam" class="text-2xl sm:text-3xl font-extrabold">0</div>
-                  <div class="text-[11px] font-semibold uppercase tracking-wider text-blue-100 mt-1">Jam Kerja</div>
-                </div>
-                <div class="kpi-pill rounded-2xl bg-[#F97316] text-white p-4 shadow-sm">
-                  <div id="kpi-prev-petugas" class="text-2xl sm:text-3xl font-extrabold">0</div>
-                  <div class="text-[11px] font-semibold uppercase tracking-wider text-orange-100 mt-1">Petugas Aktif</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Row 2 Charts: Bar Chart (Total WO) & Area/Line Chart (Jam Kerja) -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div class="glass-card p-5 lg:col-span-5 flex flex-col">
-              <div class="flex items-center justify-between mb-4">
-                <div>
-                  <h3 class="text-sm sm:text-base font-bold text-gray-800">Perbandingan Total WO</h3>
-                  <p class="text-[11px] text-gray-500">Corrective vs Preventive</p>
-                </div>
-              </div>
-              <div class="relative flex-1 min-h-[240px]">
-                <canvas id="chart-wo-compare"></canvas>
-              </div>
-            </div>
-
-            <div class="glass-card p-5 lg:col-span-7 flex flex-col">
-              <div class="flex items-center justify-between mb-4">
-                <div>
-                  <h3 class="text-sm sm:text-base font-bold text-gray-800">Perbandingan Jam Kerja Petugas</h3>
-                  <p class="text-[11px] text-gray-500">Distribusi jam kerja Corrective &amp; Preventive</p>
-                </div>
-              </div>
-              <div class="relative flex-1 min-h-[240px]">
-                <canvas id="chart-jam-area"></canvas>
-              </div>
-            </div>
-          </div>
-
-          <!-- Row 2.5 Chart: Tren Data Perbulan -->
-          <div class="glass-card p-5 flex flex-col">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <div>
-                <h3 class="text-sm sm:text-base font-bold text-gray-800">Tren Work Order Perbulan</h3>
-                <p class="text-[11px] text-gray-500">Rekapitulasi bulanan Corrective vs Preventive (seluruh periode)</p>
-              </div>
-              <span class="text-[11px] font-semibold text-[#0B5B57] bg-teal-50 px-2.5 py-1 rounded-full">Bulanan</span>
-            </div>
-            <div class="relative min-h-[250px]">
-              <canvas id="chart-monthly-trend"></canvas>
-            </div>
-          </div>
-
-          <!-- Row 3 Charts: Donut Chart & Horizontal Bar Chart (Top Petugas) -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div class="glass-card p-5 lg:col-span-4 flex flex-col">
-              <div class="mb-4">
-                <h3 class="text-sm sm:text-base font-bold text-gray-800">Proporsi Beban Kerja</h3>
-                <p class="text-[11px] text-gray-500">Persentase WO Corrective vs Preventive</p>
-              </div>
-              <div class="relative flex-1 min-h-[230px] flex items-center justify-center">
-                <canvas id="chart-proportion-donut"></canvas>
-              </div>
-            </div>
-
-            <div class="glass-card p-5 lg:col-span-8 flex flex-col">
-              <div class="mb-4">
-                <h3 class="text-sm sm:text-base font-bold text-gray-800">Peringkat Top Petugas</h3>
-                <p class="text-[11px] text-gray-500">Dipisah berdasarkan Work Order Corrective dan Preventive (tidak digabung)</p>
-              </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1">
-                <div class="rounded-2xl bg-orange-50/50 border border-orange-100 p-3.5 flex flex-col">
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-bold text-orange-700 flex items-center gap-1.5">
-                      <span class="w-2 h-2 rounded-full bg-[#F97316]"></span>
-                      Top Petugas Corrective
-                    </span>
-                    <span class="text-[10px] font-semibold text-orange-600 bg-white px-2 py-0.5 rounded-full border border-orange-100">WO</span>
-                  </div>
-                  <div class="relative flex-1 min-h-[200px]">
-                    <canvas id="chart-top-corrective"></canvas>
-                  </div>
-                </div>
-
-                <div class="rounded-2xl bg-teal-50/50 border border-teal-100 p-3.5 flex flex-col">
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-bold text-teal-800 flex items-center gap-1.5">
-                      <span class="w-2 h-2 rounded-full bg-[#14B8A6]"></span>
-                      Top Petugas Preventive
-                    </span>
-                    <span class="text-[10px] font-semibold text-teal-700 bg-white px-2 py-0.5 rounded-full border border-teal-100">WO</span>
-                  </div>
-                  <div class="relative flex-1 min-h-[200px]">
-                    <canvas id="chart-top-preventive"></canvas>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ===================================================== -->
-        <!-- SECTION 2: DATA CORRECTIVE                            -->
-        <!-- ===================================================== -->
-        <section id="view-corrective" class="page-view hidden space-y-5 fade-in">
-          <div class="glass-card p-5">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div>
-                <h3 class="text-base font-bold text-gray-800">Tabel Data Corrective</h3>
-                <p class="text-xs text-gray-500">Daftar pencapaian Work Order dan Jam Kerja perbaikan reaktif</p>
-              </div>
-              <button onclick="openRecordModal('corrective')" class="admin-only px-4 py-2.5 rounded-xl bg-[#0B5B57] hover:bg-[#07423F] text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-2">
-                <i class="fa-solid fa-plus"></i> Tambah Corrective
-              </button>
-            </div>
-
             <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
+              <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr class="border-b border-gray-200 text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                    <th class="py-3 px-3">Nama Petugas</th>
-                    <th class="py-3 px-3">Periode</th>
-                    <th class="py-3 px-3 text-right">Work Order</th>
-                    <th class="py-3 px-3 text-right">Jam Kerja</th>
+                  <tr class="bg-slate-50 text-[10px] uppercase text-slate-500 font-bold tracking-wider border-y border-slate-100">
+                    <th class="py-3 px-3">ID WO</th>
+                    <th class="py-3 px-3">Nama WO</th>
+                    <th class="py-3 px-3">Status</th>
+                    <th class="py-3 px-3">Sumber</th>
+                    <th class="py-3 px-3 text-right">Durasi (Jam)</th>
+                    <th class="py-3 px-3">Manpower</th>
+                    <th class="py-3 px-3">Tanggal</th>
                     <th class="py-3 px-3 text-center admin-only">Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="table-corrective-body" class="divide-y divide-gray-100 text-sm"></tbody>
+                <tbody id="crud-wo-tbody" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- ===================================================== -->
-        <!-- SECTION 3: DATA PREVENTIVE                            -->
-        <!-- ===================================================== -->
-        <section id="view-preventive" class="page-view hidden space-y-5 fade-in">
-          <div class="glass-card p-5">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <!-- PAGE 3: DAFTAR PETUGAS -->
+        <section id="page-petugas" class="hidden space-y-5 fade-in">
+          <div class="bg-white rounded-2xl p-5 shadow-card border border-slate-100">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
               <div>
-                <h3 class="text-base font-bold text-gray-800">Tabel Data Preventive</h3>
-                <p class="text-xs text-gray-500">Daftar pencapaian Work Order dan Jam Kerja pemeliharaan terjadwal</p>
+                <h2 class="text-base font-bold text-slate-800">Daftar Akun Petugas (Manpower)</h2>
+                <p class="text-xs text-slate-400">Kelola akun login NIP & ringkasan kinerja tiap petugas</p>
               </div>
-              <button onclick="openRecordModal('preventive')" class="admin-only px-4 py-2.5 rounded-xl bg-[#0B5B57] hover:bg-[#07423F] text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-2">
-                <i class="fa-solid fa-plus"></i> Tambah Preventive
+              <button id="btn-add-petugas" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-accent-teal hover:bg-[#15a8a0] text-white text-xs font-bold shadow-sm transition">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Petugas
               </button>
             </div>
-
             <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
+              <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr class="border-b border-gray-200 text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                    <th class="py-3 px-3">Nama Petugas</th>
-                    <th class="py-3 px-3">Periode</th>
-                    <th class="py-3 px-3 text-right">Work Order</th>
-                    <th class="py-3 px-3 text-right">Jam Kerja</th>
-                    <th class="py-3 px-3 text-center admin-only">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody id="table-preventive-body" class="divide-y divide-gray-100 text-sm"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- ===================================================== -->
-        <!-- SECTION 4: MANAJEMEN PETUGAS (KHUSUS ADMIN)           -->
-        <!-- ===================================================== -->
-        <section id="view-petugas" class="page-view hidden space-y-5 fade-in">
-          <div class="glass-card p-5">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div>
-                <h3 class="text-base font-bold text-gray-800">Manajemen Akun Petugas</h3>
-                <p class="text-xs text-gray-500">Kelola profil dan kredensial login Petugas (koleksi Firestore <code>users_petugas</code>)</p>
-              </div>
-              <button onclick="openPetugasModal()" class="px-4 py-2.5 rounded-xl bg-[#0B5B57] hover:bg-[#07423F] text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-2">
-                <i class="fa-solid fa-user-plus"></i> Tambah Petugas
-              </button>
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="border-b border-gray-200 text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                    <th class="py-3 px-3">ID Petugas</th>
+                  <tr class="bg-slate-50 text-[10px] uppercase text-slate-500 font-bold tracking-wider border-y border-slate-100">
+                    <th class="py-3 px-3">NIP</th>
                     <th class="py-3 px-3">Nama Lengkap</th>
-                    <th class="py-3 px-3">Lokasi Tugas</th>
-                    <th class="py-3 px-3">Password</th>
+                    <th class="py-3 px-3">Total WO</th>
+                    <th class="py-3 px-3">Total Durasi</th>
+                    <th class="py-3 px-3">Status Akun</th>
                     <th class="py-3 px-3 text-center">Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="table-petugas-body" class="divide-y divide-gray-100 text-sm"></tbody>
+                <tbody id="crud-petugas-tbody" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- ===================================================== -->
-        <!-- SECTION 5: PROFIL / LOGOUT                            -->
-        <!-- ===================================================== -->
-        <section id="view-profil" class="page-view hidden fade-in">
-          <div class="max-w-lg mx-auto glass-card p-6 sm:p-8 text-center">
-            <div id="profile-avatar" class="w-20 h-20 mx-auto rounded-full bg-[#0B5B57] text-white flex items-center justify-center text-3xl font-extrabold shadow-lg mb-4">A</div>
-            <h3 id="profile-name" class="text-xl font-bold text-gray-800">Administrator</h3>
-            <p id="profile-role" class="text-sm font-semibold text-[#14B8A6] mt-1">Admin</p>
-            <div class="mt-6 p-4 rounded-2xl bg-gray-50 border border-gray-100 text-left space-y-2 text-xs text-gray-600">
-              <div class="flex justify-between"><span>Identitas Login:</span><strong id="profile-identifier" class="text-gray-800">-</strong></div>
-              <div class="flex justify-between"><span>Lokasi / Area:</span><strong id="profile-location" class="text-gray-800">-</strong></div>
-              <div class="flex justify-between"><span>Mode Aplikasi:</span><strong id="profile-mode" class="text-gray-800">-</strong></div>
+        <!-- PAGE 4: LAPORAN & EXPORT -->
+        <section id="page-laporan" class="hidden space-y-5 fade-in">
+          <div class="bg-white rounded-2xl p-5 shadow-card border border-slate-100">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 no-print">
+              <div>
+                <h2 class="text-base font-bold text-slate-800">Rekapitulasi Penilaian Petugas</h2>
+                <p class="text-xs text-slate-400">Export laporan ke CSV atau cetak langsung</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-export-csv" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent-teal hover:bg-[#15a8a0] text-white text-xs font-bold shadow-sm transition">
+                  <i data-lucide="download" class="w-4 h-4"></i> Export CSV
+                </button>
+                <button id="btn-print-report" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sidebar hover:bg-[#054a4a] text-white text-xs font-bold shadow-sm transition">
+                  <i data-lucide="printer" class="w-4 h-4"></i> Cetak Laporan
+                </button>
+              </div>
             </div>
-            <button onclick="handleLogout()" class="mt-6 w-full py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-semibold text-sm shadow-md transition-all flex items-center justify-center gap-2">
-              <i class="fa-solid fa-right-from-bracket"></i> Keluar dari Aplikasi
-            </button>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 text-[10px] uppercase text-slate-500 font-bold tracking-wider border-y border-slate-100">
+                    <th class="py-3 px-3">Nama Petugas (Manpower)</th>
+                    <th class="py-3 px-3 text-center">Total ID WO</th>
+                    <th class="py-3 px-3 text-center">Selesai</th>
+                    <th class="py-3 px-3 text-center">Sedang Dikerjakan</th>
+                    <th class="py-3 px-3 text-center">Send Back</th>
+                    <th class="py-3 px-3 text-right">Total Durasi (Jam)</th>
+                  </tr>
+                </thead>
+                <tbody id="laporan-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 5: PENGATURAN -->
+        <section id="page-settings" class="hidden space-y-5 fade-in">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl p-5 shadow-card border border-slate-100 space-y-4">
+              <h2 class="text-base font-bold text-slate-800">Profil Pengguna Aktif</h2>
+              <div class="flex items-center gap-4 p-4 rounded-xl bg-slate-50 border border-slate-100">
+                <div id="settings-avatar" class="w-12 h-12 rounded-full bg-sidebar text-white font-bold flex items-center justify-center text-base">AD</div>
+                <div>
+                  <p id="settings-name" class="text-sm font-bold text-slate-800">-</p>
+                  <p id="settings-role" class="text-xs text-slate-500">-</p>
+                  <p id="settings-id" class="text-[11px] text-slate-400 font-mono mt-0.5">-</p>
+                </div>
+              </div>
+              <button id="settings-logout-btn" class="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-accent-red text-xs font-bold transition flex items-center justify-center gap-2">
+                <i data-lucide="log-out" class="w-4 h-4"></i> Keluar dari Aplikasi
+              </button>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-card border border-slate-100 space-y-4">
+              <h2 class="text-base font-bold text-slate-800">Status Koneksi Data</h2>
+              <div id="settings-mode-card" class="p-4 rounded-xl border text-xs space-y-1.5"></div>
+              <p class="text-[11px] text-slate-500 leading-relaxed">
+                Ubah konstanta <code class="px-1.5 py-0.5 rounded bg-slate-100 font-mono font-semibold text-sidebar">IS_PREVIEW = false</code> di bagian paling atas <code class="font-mono">&lt;script type="module"&gt;</code> dan lengkapi <code class="font-mono">firebaseConfig</code> sebelum dipublikasikan.
+              </p>
+              <div class="pt-2 border-t border-slate-100 admin-only">
+                <button id="settings-delete-db-btn" class="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-accent-red border border-red-200 text-xs font-bold transition flex items-center justify-center gap-2">
+                  <i data-lucide="database-zap" class="w-4 h-4"></i> Hapus Seluruh Database Work Order
+                </button>
+              </div>
+            </div>
           </div>
         </section>
 
       </main>
-
-      <!-- MOBILE FLOATING BOTTOM NAVIGATION BAR -->
-      <nav class="mobile-bottom-nav hidden fixed bottom-3 left-3 right-3 bg-[#0B5B57] text-white rounded-2xl shadow-2xl px-2 py-2 items-center justify-around z-50 border border-white/10">
-        <button onclick="navigateTo('overview')" data-nav="overview" class="nav-btn-mob flex flex-col items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-semibold text-[#F59E0B]">
-          <i class="fa-solid fa-chart-pie text-base"></i><span>Overview</span>
-        </button>
-        <button onclick="navigateTo('corrective')" data-nav="corrective" class="nav-btn-mob flex flex-col items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-semibold text-teal-100">
-          <i class="fa-solid fa-triangle-exclamation text-base"></i><span>Corrective</span>
-        </button>
-        <button onclick="navigateTo('preventive')" data-nav="preventive" class="nav-btn-mob flex flex-col items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-semibold text-teal-100">
-          <i class="fa-solid fa-shield-halved text-base"></i><span>Preventive</span>
-        </button>
-        <button onclick="navigateTo('petugas')" data-nav="petugas" class="nav-btn-mob admin-only flex flex-col items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-semibold text-teal-100">
-          <i class="fa-solid fa-users-gear text-base"></i><span>Petugas</span>
-        </button>
-        <button onclick="navigateTo('profil')" data-nav="profil" class="nav-btn-mob flex flex-col items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-semibold text-teal-100">
-          <i class="fa-solid fa-circle-user text-base"></i><span>Profil</span>
-        </button>
-      </nav>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- MODAL: TAMBAH / EDIT RECORD (CORRECTIVE & PREVENTIVE)     -->
-    <!-- ========================================================= -->
-    <div id="modal-record" class="hidden fixed inset-0 z-[10020] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl fade-in">
-        <div class="flex items-center justify-between mb-4">
-          <h3 id="modal-record-title" class="text-lg font-bold text-gray-800">Tambah Data</h3>
-          <button onclick="closeModal('modal-record')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
-        <form id="form-record" onsubmit="saveRecord(event)" class="space-y-4">
-          <input type="hidden" id="rec-type" />
-          <input type="hidden" id="rec-id" />
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 mb-1">Petugas</label>
-            <select id="rec-petugas-id" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-[#14B8A6] outline-none text-sm bg-white"></select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 mb-1">Periode</label>
-            <input id="rec-periode" type="text" required placeholder="Contoh: Desember 2026" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-[#14B8A6] outline-none text-sm" />
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-gray-600 mb-1">Work Order (WO)</label>
-              <input id="rec-wo" type="number" min="0" step="1" required placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-[#14B8A6] outline-none text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-gray-600 mb-1">Jam Kerja</label>
-              <input id="rec-jam" type="number" min="0" step="0.1" required placeholder="0.0" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-[#14B8A6] outline-none text-sm" />
-            </div>
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal('modal-record')" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold">Batal</button>
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#0B5B57] hover:bg-[#07423F] text-white text-xs font-semibold">Simpan Data</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ========================================================= -->
-    <!-- MODAL: TAMBAH / EDIT PETUGAS                              -->
-    <!-- ========================================================= -->
-    <div id="modal-petugas" class="hidden fixed inset-0 z-[10020] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl fade-in">
-        <div class="flex items-center justify-between mb-4">
-          <h3 id="modal-petugas-title" class="text-lg font-bold text-gray-800">Tambah Petugas</h3>
-          <button onclick="closeModal('modal-petugas')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
-        <form id="form-petugas" onsubmit="savePetugas(event)" class="space-y-4">
-          <input type="hidden" id="pet-doc-id" />
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 mb-1">ID Petugas (Username Login)</label>
-            <input id="pet-id" type="text" required placeholder="Contoh: joni01" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-[#14B8A6] outline-none text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 mb-1">Password Login</label>
-            <input id="pet-pass" type="text" required placeholder="Minimal 6 karakter" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-[#14B8A6] outline-none text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 mb-1">Nama Lengkap</label>
-            <input id="pet-nama" type="text" required placeholder="Nama petugas" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-[#14B8A6] outline-none text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 mb-1">Lokasi / Area Tugas</label>
-            <input id="pet-lokasi" type="text" required placeholder="Contoh: EYE SOUL LP BATAM" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-[#14B8A6] outline-none text-sm" />
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal('modal-petugas')" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold">Batal</button>
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#0B5B57] hover:bg-[#07423F] text-white text-xs font-semibold">Simpan Petugas</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ========================================================= -->
-    <!-- MODAL: KONFIRMASI HAPUS (CUSTOM, TANPA confirm())         -->
-    <!-- ========================================================= -->
-    <div id="modal-confirm" class="hidden fixed inset-0 z-[10030] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="bg-white w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl fade-in">
-        <div class="w-12 h-12 mx-auto rounded-full bg-red-50 text-red-500 flex items-center justify-center text-xl mb-3">
-          <i class="fa-solid fa-trash-can"></i>
-        </div>
-        <h3 class="text-base font-bold text-gray-800 mb-1">Konfirmasi Hapus</h3>
-        <p id="confirm-message" class="text-xs text-gray-500 mb-5">Apakah Anda yakin ingin menghapus data ini?</p>
-        <div class="flex justify-center gap-2">
-          <button onclick="closeModal('modal-confirm')" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold">Batal</button>
-          <button id="confirm-yes-btn" class="px-5 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-semibold">Ya, Hapus</button>
-        </div>
-      </div>
-    </div>
-
+    <!-- MOBILE FLOATING BOTTOM NAVIGATION BAR -->
+    <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-3 left-3 right-3 z-40 bg-sidebar rounded-2xl shadow-xl px-2 py-2 flex items-center justify-around border border-white/10">
+      <button data-page="dashboard" class="mob-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-semibold transition">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span>Dashboard</span>
+      </button>
+      <button data-page="work-orders" class="mob-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-semibold transition">
+        <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+        <span>WO</span>
+      </button>
+      <button data-page="petugas" class="mob-nav-btn admin-only flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-semibold transition">
+        <i data-lucide="users" class="w-5 h-5"></i>
+        <span>Petugas</span>
+      </button>
+      <button data-page="laporan" class="mob-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-semibold transition">
+        <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+        <span>Laporan</span>
+      </button>
+      <button data-page="settings" class="mob-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-semibold transition">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span>Akun</span>
+      </button>
+    </nav>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- APPLICATION LOGIC (STRICT DUAL-MODE)                      -->
-  <!-- ========================================================= -->
+  <!-- MODAL FORM WORK ORDER -->
+  <div id="wo-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 my-auto fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="wo-modal-title" class="text-base font-bold text-slate-800">Tambah Work Order</h3>
+        <button id="wo-modal-close" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="wo-form" class="space-y-3.5 text-xs">
+        <input type="hidden" id="wo-doc-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">ID WO *</label>
+            <input type="text" id="wo-input-id" required placeholder="Contoh: WO0126CR82" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Tanggal *</label>
+            <input type="date" id="wo-input-tanggal" required class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Nama WO *</label>
+          <input type="text" id="wo-input-nama" required placeholder="Contoh: Perbaikan Panel Rectifier Site Medan" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Status *</label>
+            <select id="wo-input-status" required class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar">
+              <option value="Selesai">Selesai</option>
+              <option value="Sedang Dikerjakan">Sedang Dikerjakan</option>
+              <option value="Send Back">Send Back</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Sumber Corrective *</label>
+            <select id="wo-input-sumber" required class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar">
+              <option value="Corrective">Corrective</option>
+              <option value="Helpdesk">Helpdesk</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Total Durasi Kerja (Jam) *</label>
+            <input type="number" step="0.01" min="0" id="wo-input-durasi" required placeholder="Contoh: 1.50" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Manpower Yang Bekerja *</label>
+            <input type="text" id="wo-input-manpower" required placeholder="Contoh: M. ISROQ ALQOFAR" list="manpower-datalist" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar" />
+            <datalist id="manpower-datalist"></datalist>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" id="wo-cancel-btn" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-sidebar hover:bg-[#054a4a] text-white font-bold shadow-sm transition">Simpan WO</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL FORM PETUGAS -->
+  <div id="petugas-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 my-auto fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="petugas-modal-title" class="text-base font-bold text-slate-800">Tambah Akun Petugas</h3>
+        <button id="petugas-modal-close" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="petugas-form" class="space-y-3.5 text-xs">
+        <input type="hidden" id="petugas-doc-id" />
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">NIP (Username Login) *</label>
+          <input type="text" id="petugas-input-nip" required placeholder="Contoh: 185855" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Nama Lengkap (Sesuai Manpower) *</label>
+          <input type="text" id="petugas-input-nama" required placeholder="Contoh: M. ISROQ ALQOFAR" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Password Login *</label>
+          <input type="text" id="petugas-input-password" required placeholder="Contoh: 123456" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar" />
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <input type="checkbox" id="petugas-input-aktif" checked class="w-4 h-4 accent-sidebar rounded" />
+          <label for="petugas-input-aktif" class="font-semibold text-slate-600">Akun Aktif</label>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" id="petugas-cancel-btn" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-accent-teal hover:bg-[#15a8a0] text-white font-bold shadow-sm transition">Simpan Petugas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL IMPORT / LIVE SHEET SYNC -->
+  <div id="import-modal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 my-auto fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-teal-50 text-accent-teal flex items-center justify-center">
+            <i data-lucide="sheet" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-800">Sinkronisasi Google Sheets (Auto-Update)</h3>
+            <p class="text-[11px] text-slate-400">Membaca langsung dari Spreadsheet & memperbarui dashboard otomatis tanpa membebani Firestore</p>
+          </div>
+        </div>
+        <button id="import-modal-close" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-4">
+        <button type="button" id="tab-import-url" class="py-2 text-xs font-bold rounded-lg bg-white text-sidebar shadow-sm transition flex items-center justify-center gap-1.5">
+          <i data-lucide="link" class="w-3.5 h-3.5"></i> Link Spreadsheet Aktif
+        </button>
+        <button type="button" id="tab-import-file" class="py-2 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-700 transition flex items-center justify-center gap-1.5">
+          <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Snapshot File (Opsional)
+        </button>
+      </div>
+
+      <div id="panel-import-url" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">URL Google Sheets (atau CSV Publik)</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="url" id="import-url-input" placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=..." class="flex-1 px-3 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sidebar/20 focus:border-sidebar" />
+            <button type="button" id="btn-fetch-url" class="px-4 py-2.5 rounded-xl bg-sidebar hover:bg-[#054a4a] text-white text-xs font-bold shadow-sm transition whitespace-nowrap flex items-center justify-center gap-1.5">
+              <i data-lucide="download-cloud" class="w-4 h-4"></i> Tes & Baca
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-[11px] text-slate-600">
+            <label class="inline-flex items-center gap-2 font-semibold cursor-pointer">
+              <input type="checkbox" id="sheet-auto-sync" checked class="w-4 h-4 accent-sidebar rounded" />
+              Auto-sync saat ada perubahan di Spreadsheet
+            </label>
+            <div class="flex items-center gap-1.5">
+              <span class="text-slate-400">Interval:</span>
+              <select id="sheet-sync-interval" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold">
+                <option value="15000">15 detik</option>
+                <option value="30000" selected>30 detik</option>
+                <option value="60000">60 detik</option>
+                <option value="300000">5 menit</option>
+              </select>
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-1.5">Hemat Firestore: perubahan di Spreadsheet tampil langsung di Dashboard (via hash deteksi perubahan), tanpa menulis ulang seluruh baris ke Firestore.</p>
+        </div>
+      </div>
+
+      <div id="panel-import-file" class="hidden space-y-3">
+        <label for="import-file-input" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-200 hover:border-accent-teal rounded-2xl p-6 cursor-pointer bg-slate-50/70 hover:bg-teal-50/30 transition text-center">
+          <i data-lucide="file-spreadsheet" class="w-8 h-8 text-accent-teal mb-2"></i>
+          <p class="text-xs font-bold text-slate-700">Klik untuk memilih snapshot CSV / Excel (.xlsx, .xls)</p>
+          <p class="text-[11px] text-slate-400 mt-1">Gunakan hanya jika ingin memuat data lokal sementara tanpa menghubungkan URL Sheet.</p>
+          <input type="file" id="import-file-input" accept=".csv,.xlsx,.xls,.txt,.tsv" class="hidden" />
+        </label>
+        <p id="import-file-name" class="text-[11px] font-semibold text-sidebar hidden"></p>
+      </div>
+
+      <div id="import-preview-wrapper" class="hidden mt-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs font-bold text-slate-800">Pratinjau Data Terbaca: <span id="import-preview-count" class="text-accent-teal">0</span> baris</p>
+          <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="import-mode" value="live_sheet" checked class="accent-sidebar" /> Mode Live Sheet (Hemat Firestore)
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="import-mode" value="replace" class="accent-sidebar" /> Ganti Data Lokal
+            </label>
+          </div>
+        </div>
+        <div class="max-h-48 overflow-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse text-[11px]">
+            <thead class="bg-slate-50 sticky top-0 text-[10px] uppercase text-slate-500 font-bold">
+              <tr>
+                <th class="py-2 px-2.5">ID WO</th>
+                <th class="py-2 px-2.5">Nama WO</th>
+                <th class="py-2 px-2.5">Status</th>
+                <th class="py-2 px-2.5">Sumber</th>
+                <th class="py-2 px-2.5 text-right">Durasi</th>
+                <th class="py-2 px-2.5">Manpower</th>
+              </tr>
+            </thead>
+            <tbody id="import-preview-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-5 pt-4 border-t border-slate-100">
+        <button type="button" id="import-cancel-btn" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold hover:bg-slate-200 transition">Batal</button>
+        <button type="button" id="import-apply-btn" disabled class="px-5 py-2 rounded-xl bg-accent-teal hover:bg-[#15a8a0] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i> Aktifkan Sinkronisasi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCRIPT UTAMA (MODULE) ==================== -->
   <script type="module">
     const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung murni ke Firebase tanpa data dummy
     const firebaseConfig = {
       apiKey: "AIzaSyAyvPVoe6Qw-b3DXX4J80V0atFl836tsVI",
-  authDomain: "dashboard-supratno.firebaseapp.com",
-  projectId: "dashboard-supratno",
-  storageBucket: "dashboard-supratno.firebasestorage.app",
-  messagingSenderId: "325732398444",
-  appId: "1:325732398444:web:d790a4de60110e8bf9af49"
-};
-
-    // ---------------------------------------------------------
-    // 1. PWA Manifest (Data URI) & Service Worker (Blob)
-    // ---------------------------------------------------------
-    (function initPWA() {
-      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#0B5B57"/><path d="M56 124l68-68M72 56h48v48" stroke="#14B8A6" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
-      const iconDataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
-      const manifestObj = {
-        name: "CORRECTIVE DAN PREVENTIVE",
-        short_name: "C&P Dashboard",
-        start_url: ".",
-        display: "standalone",
-        background_color: "#F4F7F6",
-        theme_color: "#0B5B57",
-        icons: [{ src: iconDataUri, sizes: "192x192", type: "image/svg+xml" }]
-      };
-      const manifestEl = document.getElementById('pwa-manifest');
-      if (manifestEl) {
-        manifestEl.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
-      }
-      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-        const swCode = `self.addEventListener('install', e => self.skipWaiting()); self.addEventListener('activate', e => self.clients.claim()); self.addEventListener('fetch', () => {});`;
-        const blob = new Blob([swCode], { type: 'application/javascript' });
-        navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
-      }
-    })();
-
-    // ---------------------------------------------------------
-    // 2. Application State & Firebase Handles
-    // ---------------------------------------------------------
-    let fbAuth = null;
-    let fbDb = null;
-    let fbModules = null;
-    let unsubscribers = [];
-
-    let loginRole = 'admin';
-    let currentUser = null; // { role: 'admin'|'user', name, identifier, lokasi }
-    let selectedPeriod = 'ALL';
-
-    // In-memory store (used directly in IS_PREVIEW, and synced from Firestore in live mode)
-    let state = {
-      users_petugas: [],
-      corrective_records: [],
-      preventive_records: []
+      authDomain: "dashboard-supratno.firebaseapp.com",
+      projectId: "dashboard-supratno",
+      storageBucket: "dashboard-supratno.firebasestorage.app",
+      messagingSenderId: "325732398444",
+      appId: "1:325732398444:web:d790a4de60110e8bf9af49"
     };
 
-    // Chart instances
-    let charts = {
-      woCompare: null,
-      jamArea: null,
-      monthlyTrend: null,
-      donut: null,
-      topCorrective: null,
-      topPreventive: null
-    };
-
-    // Seed data strictly ONLY when IS_PREVIEW === true
-    if (IS_PREVIEW) {
-      document.getElementById('preview-banner').classList.remove('hidden');
-      document.getElementById('preview-login-info').classList.remove('hidden');
-      state.users_petugas = [
-        { docId: 'p1', id_petugas: 'joni01', password: '123456', nama: 'Joni Safrizal', lokasi: 'EYE SOUL LP BATAM', role: 'user' },
-        { docId: 'p2', id_petugas: 'isroq01', password: '123456', nama: 'M. Isroq Alqofar', lokasi: 'ST ATARU DELI PARK', role: 'user' }
-      ];
-      state.corrective_records = [
-        { docId: 'c1', id_petugas: 'joni01', nama_petugas: 'Joni Safrizal', work_order: 293, jam_kerja: 585.7, periode: 'Desember 2026' },
-        { docId: 'c2', id_petugas: 'isroq01', nama_petugas: 'M. Isroq Alqofar', work_order: 345, jam_kerja: 245.6, periode: 'Desember 2026' }
-      ];
-      state.preventive_records = [
-        { docId: 'pv1', id_petugas: 'joni01', nama_petugas: 'Joni Safrizal', work_order: 851, jam_kerja: 814.1, periode: 'Desember 2026' },
-        { docId: 'pv2', id_petugas: 'isroq01', nama_petugas: 'M. Isroq Alqofar', work_order: 627, jam_kerja: 78.1, periode: 'Desember 2026' }
-      ];
-    } else {
-      // Live Firebase initialization
-      const [appMod, authMod, fsMod] = await Promise.all([
-        import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
-        import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
-        import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
-      ]);
-      const app = appMod.initializeApp(firebaseConfig);
-      fbAuth = authMod.getAuth(app);
-      fbDb = fsMod.getFirestore(app);
-      fbModules = { authMod, fsMod };
-      document.getElementById('sidebar-mode-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Firebase Live</span>`;
+    // ==================== SERVICE WORKER VIA BLOB ====================
+    if ('serviceWorker' in navigator) {
+      const swCode = `
+        self.addEventListener('install', (e) => { self.skipWaiting(); });
+        self.addEventListener('activate', (e) => { self.clients.claim(); });
+        self.addEventListener('fetch', (e) => {});
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(() => {});
     }
 
-    // ---------------------------------------------------------
-    // 3. UI Helpers
-    // ---------------------------------------------------------
-    function showToast(msg, type = 'success') {
+    // ==================== UI HELPERS ====================
+    function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
       const el = document.createElement('div');
-      const colors = type === 'error' ? 'bg-red-600' : type === 'info' ? 'bg-[#3B82F6]' : 'bg-[#0B5B57]';
-      el.className = `${colors} text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 pointer-events-auto fade-in`;
-      el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check'}"></i><span>${msg}</span>`;
-      container.appendChild(el);
-      setTimeout(() => { el.remove(); }, 3200);
-    }
-
-    window.togglePasswordVisibility = (inputId, btn) => {
-      const inp = document.getElementById(inputId);
-      const isPass = inp.type === 'password';
-      inp.type = isPass ? 'text' : 'password';
-      btn.innerHTML = isPass ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
-    };
-
-    window.closeModal = (id) => {
-      document.getElementById(id).classList.add('hidden');
-    };
-
-    function openConfirm(message, onConfirm) {
-      document.getElementById('confirm-message').textContent = message;
-      const yesBtn = document.getElementById('confirm-yes-btn');
-      yesBtn.onclick = () => {
-        closeModal('modal-confirm');
-        onConfirm();
+      const styles = {
+        success: 'bg-sidebar text-white border-accent-teal',
+        error: 'bg-red-600 text-white border-red-400',
+        info: 'bg-slate-800 text-white border-accent-blue'
       };
-      document.getElementById('modal-confirm').classList.remove('hidden');
+      el.className = `px-4 py-3 rounded-xl shadow-lg border-l-4 text-xs font-semibold flex items-center gap-2 fade-in ${styles[type] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
     }
 
-    // ---------------------------------------------------------
-    // 4. Authentication Logic
-    // ---------------------------------------------------------
-    window.switchLoginRole = (role) => {
-      loginRole = role;
-      const adminTab = document.getElementById('tab-login-admin');
-      const userTab = document.getElementById('tab-login-user');
-      const idLabel = document.getElementById('login-id-label');
-      const idInput = document.getElementById('login-identifier');
-      const idIcon = document.getElementById('login-id-icon');
-      document.getElementById('login-error').classList.add('hidden');
+    function showConfirm(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
 
-      if (role === 'admin') {
-        adminTab.className = 'py-2.5 text-sm font-semibold rounded-xl transition-all bg-white text-[#0B5B57] shadow-sm';
-        userTab.className = 'py-2.5 text-sm font-semibold rounded-xl transition-all text-gray-500 hover:text-gray-700';
-        idLabel.textContent = 'Email Admin';
-        idInput.placeholder = IS_PREVIEW ? 'admin@demo.com' : 'email@domain.com';
-        idInput.type = 'email';
-        idIcon.className = 'fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400';
-      } else {
-        userTab.className = 'py-2.5 text-sm font-semibold rounded-xl transition-all bg-white text-[#0B5B57] shadow-sm';
-        adminTab.className = 'py-2.5 text-sm font-semibold rounded-xl transition-all text-gray-500 hover:text-gray-700';
-        idLabel.textContent = 'ID Petugas';
-        idInput.placeholder = IS_PREVIEW ? 'joni01' : 'Masukkan ID Petugas';
-        idInput.type = 'text';
-        idIcon.className = 'fa-solid fa-id-badge absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400';
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = async () => {
+        cleanup();
+        await onConfirm();
+      };
+    }
+
+    function getStatusBadge(status) {
+      const s = (status || '').toLowerCase();
+      if (s.includes('selesai')) {
+        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">Selesai</span>`;
       }
-      idInput.value = '';
-      document.getElementById('login-password').value = '';
-    };
+      if (s.includes('send back')) {
+        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">Send Back</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">${status || 'Proses'}</span>`;
+    }
 
-    window.handleLogin = async (e) => {
-      e.preventDefault();
-      const identifier = document.getElementById('login-identifier').value.trim();
-      const password = document.getElementById('login-password').value.trim();
-      const errEl = document.getElementById('login-error');
-      const btn = document.getElementById('login-submit-btn');
-      errEl.classList.add('hidden');
-      btn.disabled = true;
+    // ==================== STATE APLIKASI ====================
+    let firebaseApp = null;
+    let db = null;
+    let auth = null;
+    let fs = {};
+
+    let currentUser = null;
+    let selectedPetugas = 'ALL';
+    let currentPage = 'dashboard';
+
+    let workOrders = [];
+    let correctiveWO = [];
+    let preventiveWO = [];
+    let usersPetugas = [];
+
+    let chartBarDurasi = null;
+    let chartAreaTren = null;
+    let chartDonutStatus = null;
+    let chartHbarSumber = null;
+
+    const DEFAULT_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1UlVUDg8b-bz4er197UfivZ9iJa5Schh0ifIZJ3I8Wz4/edit?gid=1008243447#gid=1008243447';
+    let sheetSyncUrl = DEFAULT_SHEET_URL;
+    let selectedSheetMode = 'corrective'; // 'corrective' | 'preventive' | 'all'
+    let sheetAutoSyncEnabled = true;
+    let sheetSyncIntervalMs = 30000;
+    let sheetSyncTimer = null;
+    let lastSheetHash = '';
+    let hasLoadedFirestoreWO = false;
+
+    function computeDataHash(text) {
+      let hash = 0;
+      for (let i = 0; i < text.length; i++) {
+        hash = ((hash << 5) - hash) + text.charCodeAt(i);
+        hash |= 0;
+      }
+      return String(hash);
+    }
+
+    function normalizeImportUrl(rawUrl, sheetName = '') {
+      const url = (rawUrl || '').trim();
+      const gsMatch = url.match(/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (gsMatch) {
+        const sheetId = gsMatch[1];
+        if (sheetName) {
+          return `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
+        }
+        const gidMatch = url.match(/[?&#]gid=(\d+)/);
+        if (gidMatch) {
+          return `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${gidMatch[1]}`;
+        }
+        return `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv`;
+      }
+      return url;
+    }
+
+    function buildCandidateUrls(rawUrl, sheetName = '') {
+      const url = (rawUrl || '').trim();
+      const gsMatch = url.match(/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (!gsMatch) return [url];
+
+      const sheetId = gsMatch[1];
+      const gidMatch = url.match(/[?&#]gid=(\d+)/);
+      const gid = gidMatch ? gidMatch[1] : '';
+      const candidates = [];
+
+      if (sheetName) {
+        candidates.push(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`);
+        candidates.push(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName.toUpperCase())}`);
+      } else {
+        if (gid) candidates.push(`https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${gid}`);
+        candidates.push(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv`);
+        candidates.push(`https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv`);
+      }
+      return [...new Set(candidates)];
+    }
+
+    function parseCsvFallback(csvText) {
+      const rows = [];
+      let row = [];
+      let cur = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < csvText.length; i++) {
+        const ch = csvText[i];
+        const next = csvText[i + 1];
+        if (ch === '"' && inQuotes && next === '"') {
+          cur += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          row.push(cur);
+          cur = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cur);
+          if (row.some(c => String(c).trim() !== '')) rows.push(row);
+          row = [];
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur.length > 0 || row.length > 0) {
+        row.push(cur);
+        if (row.some(c => String(c).trim() !== '')) rows.push(row);
+      }
+
+      if (rows.length === 0) return { jsonRows: [], matrixRows: [] };
+      const headers = rows[0].map((h, idx) => String(h || `col_${idx}`).trim());
+      const jsonRows = rows.slice(1).map(r => {
+        const obj = {};
+        headers.forEach((h, idx) => { obj[h] = r[idx] ?? ''; });
+        return obj;
+      });
+      return { jsonRows, matrixRows: rows };
+    }
+
+    function parseSheetTable(csvText) {
+      if (typeof XLSX !== 'undefined') {
+        const workbook = XLSX.read(csvText, { type: 'string' });
+        const firstSheet = workbook.SheetNames[0];
+        const sheetObj = workbook.Sheets[firstSheet];
+        return {
+          jsonRows: XLSX.utils.sheet_to_json(sheetObj, { defval: '' }),
+          matrixRows: XLSX.utils.sheet_to_json(sheetObj, { header: 1, defval: '' })
+        };
+      }
+      return parseCsvFallback(csvText);
+    }
+
+    function mapImportedRow(raw, idx, sourceSheet = 'Corrective', rowMatrix = null) {
+      const findVal = (keys) => {
+        for (const k of Object.keys(raw)) {
+          const norm = k.toLowerCase().trim();
+          if (keys.some(target => norm === target || norm.includes(target))) {
+            return String(raw[k] ?? '').trim();
+          }
+        }
+        return '';
+      };
+
+      const canonicalizeManpowerName = (name) => {
+        const cleaned = String(name || '')
+          .toUpperCase()
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!cleaned) return 'TIDAK DIKETAHUI';
+
+        // Bangun kamus nama lengkap dari sheet Preventive / daftar petugas agar Corrective ikut seragam
+        const preventiveNames = [
+          ...preventiveWO.map(r => r.manpower),
+          ...usersPetugas.map(p => p.nama_lengkap)
+        ]
+          .map(n => String(n || '').toUpperCase().replace(/\s+/g, ' ').trim())
+          .filter(Boolean);
+
+        // Jika sudah cocok persis dengan nama lengkap di Preventive, kembalikan langsung
+        if (preventiveNames.includes(cleaned)) return cleaned;
+
+        // Cocokkan token/nama depan/alias (contoh: "ISROQ" -> "M. ISROQ ALQOFAR", "JONI" -> "JONI SAFRIZAL", "SUFRI" -> "SUFRIADI SIPAHUTAR")
+        const aliasMap = {
+          'ISROQ': 'M. ISROQ ALQOFAR',
+          'M. ISROQ': 'M. ISROQ ALQOFAR',
+          'M ISROQ': 'M. ISROQ ALQOFAR',
+          'JONI': 'JONI SAFRIZAL',
+          'SUFRI': 'SUFRIADI SIPAHUTAR',
+          'TRI': 'TRI HARTONO'
+        };
+        if (aliasMap[cleaned]) {
+          const mapped = aliasMap[cleaned];
+          const matchInPrev = preventiveNames.find(p => p.includes(mapped) || mapped.includes(p));
+          return matchInPrev || mapped;
+        }
+
+        const matchedPrev = preventiveNames.find(p =>
+          p.includes(cleaned) ||
+          cleaned.split(' ').some(tok => tok.length >= 4 && p.split(/\s+/).includes(tok))
+        );
+        return matchedPrev || cleaned;
+      };
+
+      const idWo = findVal(['id wo', 'id_wo', 'wo id', 'no wo']) || `WO-IMP-${idx + 1}`;
+      const namaWo = findVal(['nama wo', 'nama_wo', 'pekerjaan', 'deskripsi', 'title']) || '-';
+      const statusRaw = findVal(['status']) || 'Selesai';
+      const sumberRaw = findVal(['sumber corrective', 'sumber_corrective', 'sumber']) || sourceSheet;
+
+      // Ambil nama petugas sesuai kolom sheet: Corrective = Kolom P (index 15), Preventive = Kolom T (index 19)
+      const isPreventive = String(sourceSheet).toLowerCase().includes('preventive');
+      const colIndex = isPreventive ? 19 : 15; // A=0 ... P=15 ... T=19
+      let manpowerFromCol = '';
+      let durasiFromCol = '';
+      let tanggalFromCol = '';
+
+      if (Array.isArray(rowMatrix) && rowMatrix[idx + 1]) {
+        const rowArr = rowMatrix[idx + 1];
+        manpowerFromCol = String(rowArr[colIndex] ?? '').trim();
+        if (isPreventive) {
+          // Preventive: Durasi Kerja di kolom Y (index 24), Tanggal/Periode Tren di kolom O (index 14)
+          durasiFromCol = String(rowArr[24] ?? '').trim();
+          tanggalFromCol = String(rowArr[14] ?? '').trim();
+        }
+      }
+
+      const durasiRaw = (isPreventive && durasiFromCol !== '' ? durasiFromCol : findVal(['total durasi kerja', 'total_durasi_jam', 'durasi', 'manhour', 'jam']))
+        .replace(',', '.');
+      const durasiNum = parseFloat(durasiRaw);
+
+      const manpowerFallback = findVal(['manpower yang bekerja', 'manpower', 'petugas terjadwal', 'petugas', 'teknisi']);
+      const manpower = canonicalizeManpowerName(manpowerFromCol || manpowerFallback || 'TIDAK DIKETAHUI');
+
+      const tanggalFallback = findVal(['tanggal dibuat', 'tanggal_dibuat', 'tanggal mulai', 'tanggal']);
+      const tanggal = (isPreventive && tanggalFromCol !== '' ? tanggalFromCol : tanggalFallback) || new Date().toISOString().split('T')[0];
+
+      return {
+        docId: `imp_${sourceSheet.toLowerCase()}_${Date.now()}_${idx}`,
+        sheet_type: sourceSheet,
+        id_wo: idWo,
+        nama_wo: namaWo,
+        status: statusRaw,
+        sumber_corrective: sumberRaw,
+        total_durasi_jam: isNaN(durasiNum) || durasiNum < 0 ? 0 : durasiNum,
+        manpower,
+        tanggal_dibuat: tanggal.slice(0, 10)
+      };
+    }
+
+    function syncActiveWorkOrdersFromSheets() {
+      if (selectedSheetMode === 'preventive') {
+        workOrders = [...preventiveWO];
+      } else if (selectedSheetMode === 'all') {
+        workOrders = [...correctiveWO, ...preventiveWO];
+      } else {
+        workOrders = correctiveWO.length > 0 ? [...correctiveWO] : [...preventiveWO];
+      }
+    }
+
+    async function fetchSingleSheetCSV(rawUrl, sheetName = '') {
+      const candidates = buildCandidateUrls(rawUrl, sheetName);
+      let lastError = null;
+
+      for (const targetUrl of candidates) {
+        try {
+          const sep = targetUrl.includes('?') ? '&' : '?';
+          const cacheBustedUrl = `${targetUrl}${sep}_ts=${Date.now()}`;
+          const res = await fetch(cacheBustedUrl, { cache: 'no-store', redirect: 'follow' });
+          if (!res.ok) {
+            lastError = new Error(`HTTP ${res.status}`);
+            continue;
+          }
+          const csvText = await res.text();
+          const trimmed = csvText.trim();
+          if (!trimmed || /<!doctype html|<html|accounts\.google\.com/i.test(trimmed)) {
+            lastError = new Error('Spreadsheet tidak publik / memerlukan izin akses (Share: Anyone with the link).');
+            continue;
+          }
+
+          const { jsonRows, matrixRows } = parseSheetTable(trimmed);
+          const label = sheetName ? (sheetName.toLowerCase().includes('preventive') ? 'Preventive' : 'Corrective') : 'Corrective';
+          return { csvText: trimmed, jsonRows, matrixRows, label };
+        } catch (err) {
+          lastError = err;
+        }
+      }
+
+      throw lastError || new Error(`Gagal mengambil sheet "${sheetName || 'default'}".`);
+    }
+
+    async function fetchSpreadsheetRows(rawUrl, silent = false) {
+      let correctiveRaw = null;
+      let preventiveRaw = null;
 
       try {
-        if (IS_PREVIEW) {
-          if (loginRole === 'admin') {
-            if (identifier === 'admin@demo.com' && password === 'admin123') {
-              currentUser = { role: 'admin', name: 'Administrator', identifier, lokasi: 'Kantor Pusat' };
-            } else {
-              throw new Error('Email atau password Admin demo salah.');
-            }
-          } else {
-            const found = state.users_petugas.find(u => u.id_petugas === identifier && u.password === password);
-            if (found) {
-              currentUser = { role: 'user', name: found.nama, identifier: found.id_petugas, lokasi: found.lokasi };
-            } else {
-              throw new Error('ID Petugas atau password tidak ditemukan.');
-            }
-          }
-          enterApp();
-        } else {
-          // LIVE FIREBASE MODE
-          if (loginRole === 'admin') {
-            const cred = await fbModules.authMod.signInWithEmailAndPassword(fbAuth, identifier, password);
-            currentUser = { role: 'admin', name: 'Administrator', identifier: cred.user.email, lokasi: 'Manajemen' };
-          } else {
-            const { collection, getDocs, query, where } = fbModules.fsMod;
-            const q = query(
-              collection(fbDb, 'users_petugas'),
-              where('id_petugas', '==', identifier),
-              where('password', '==', password)
-            );
-            const snap = await getDocs(q);
-            if (snap.empty) {
-              throw new Error('ID Petugas atau password salah.');
-            }
-            const data = snap.docs[0].data();
-            currentUser = { role: 'user', name: data.nama, identifier: data.id_petugas, lokasi: data.lokasi };
-          }
-          startRealtimeListeners();
-          enterApp();
-        }
-      } catch (err) {
-        errEl.textContent = err.message || 'Gagal login. Periksa kredensial Anda.';
-        errEl.classList.remove('hidden');
-      } finally {
-        btn.disabled = false;
+        correctiveRaw = await fetchSingleSheetCSV(rawUrl, '');
+      } catch (_) {
+        correctiveRaw = await fetchSingleSheetCSV(rawUrl, 'Corrective');
       }
-    };
 
-    function startRealtimeListeners() {
-      stopRealtimeListeners();
-      const { collection, onSnapshot } = fbModules.fsMod;
-      ['users_petugas', 'corrective_records', 'preventive_records'].forEach(colName => {
-        const unsub = onSnapshot(collection(fbDb, colName), (snap) => {
-          state[colName] = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
-          renderAll();
-        }, (err) => {
-          showToast(`Gagal memuat ${colName}: ${err.message}`, 'error');
+      try {
+        preventiveRaw = await fetchSingleSheetCSV(rawUrl, 'preventive');
+      } catch (_) {
+        preventiveRaw = { csvText: '', jsonRows: [], matrixRows: [], label: 'Preventive' };
+      }
+
+      const combinedHash = computeDataHash(`${correctiveRaw.csvText}||${preventiveRaw.csvText}`);
+      if (silent && combinedHash === lastSheetHash) {
+        return { changed: false, rows: workOrders };
+      }
+
+      // Proses Preventive terlebih dahulu agar nama lengkap di kolom T menjadi acuan penyeragaman
+      preventiveWO = preventiveRaw.jsonRows
+        .map((row, idx) => mapImportedRow(row, idx, 'Preventive', preventiveRaw.matrixRows))
+        .filter(r => r.id_wo && r.nama_wo);
+
+      correctiveWO = correctiveRaw.jsonRows
+        .map((row, idx) => mapImportedRow(row, idx, 'Corrective', correctiveRaw.matrixRows))
+        .filter(r => r.id_wo && r.nama_wo);
+
+      lastSheetHash = combinedHash;
+      syncActiveWorkOrdersFromSheets();
+
+      const activeRows = selectedSheetMode === 'preventive'
+        ? preventiveWO
+        : selectedSheetMode === 'all'
+          ? [...correctiveWO, ...preventiveWO]
+          : correctiveWO;
+
+      return { changed: true, rows: activeRows };
+    }
+
+    async function initBackend() {
+      if (IS_PREVIEW) {
+        correctiveWO = [
+          {
+            docId: 'wo_demo_1',
+            sheet_type: 'Corrective',
+            id_wo: 'WO0126CR82',
+            nama_wo: 'Perbaikan bocor dan pembersihan talang kanopi Azko Plaju',
+            status: 'Selesai',
+            sumber_corrective: 'Corrective',
+            total_durasi_jam: 0.21,
+            manpower: 'M. ISROQ ALQOFAR',
+            tanggal_dibuat: '2026-01-02'
+          },
+          {
+            docId: 'wo_demo_2',
+            sheet_type: 'Corrective',
+            id_wo: 'WO0526CR2191',
+            nama_wo: 'Ganti lampu T8 LED back office Azko Batam',
+            status: 'Selesai',
+            sumber_corrective: 'Helpdesk',
+            total_durasi_jam: 0.84,
+            manpower: 'JONI SAFRIZAL',
+            tanggal_dibuat: '2026-05-11'
+          }
+        ];
+
+        preventiveWO = [
+          {
+            docId: 'wo_prev_1',
+            sheet_type: 'Preventive',
+            id_wo: 'WO0126PM11',
+            nama_wo: 'Preventive maintenance panel utama & AC cassette',
+            status: 'Selesai',
+            sumber_corrective: 'Preventive',
+            total_durasi_jam: 1.5,
+            manpower: 'M. ISROQ ALQOFAR',
+            tanggal_dibuat: '2026-02-15'
+          }
+        ];
+
+        syncActiveWorkOrdersFromSheets();
+
+        usersPetugas = [
+          { docId: 'ptg_demo_1', nip: '185855', nama_lengkap: 'M. ISROQ ALQOFAR', password: '123456', role: 'petugas', aktif: true },
+          { docId: 'ptg_demo_2', nip: '115118', nama_lengkap: 'JONI SAFRIZAL', password: '123456', role: 'petugas', aktif: true }
+        ];
+
+        document.getElementById('login-preview-badge').classList.remove('hidden');
+        document.getElementById('header-preview-pill').classList.remove('hidden');
+        document.getElementById('demo-hint-admin').classList.remove('hidden');
+        document.getElementById('demo-hint-petugas').classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      try {
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
+        ]);
+
+        firebaseApp = appMod.initializeApp(firebaseConfig);
+        auth = authMod.getAuth(firebaseApp);
+        db = fsMod.initializeFirestore(firebaseApp, {
+          experimentalForceLongPolling: true,
+          useFetchStreams: false
         });
-        unsubscribers.push(unsub);
-      });
+
+        fs = {
+          signInWithEmailAndPassword: authMod.signInWithEmailAndPassword,
+          onAuthStateChanged: authMod.onAuthStateChanged,
+          signOut: authMod.signOut,
+          collection: fsMod.collection,
+          doc: fsMod.doc,
+          getDocs: fsMod.getDocs,
+          addDoc: fsMod.addDoc,
+          updateDoc: fsMod.updateDoc,
+          deleteDoc: fsMod.deleteDoc,
+          query: fsMod.query,
+          where: fsMod.where
+        };
+      } catch (err) {
+        showToast('Gagal menginisialisasi Firebase: ' + err.message, 'error');
+      }
+      lucide.createIcons();
     }
 
-    function stopRealtimeListeners() {
-      unsubscribers.forEach(fn => fn());
-      unsubscribers = [];
+    function restartSheetPolling() {
+      if (sheetSyncTimer) {
+        clearInterval(sheetSyncTimer);
+        sheetSyncTimer = null;
+      }
+      if (!sheetAutoSyncEnabled || !sheetSyncUrl) return;
+
+      sheetSyncTimer = setInterval(async () => {
+        if (document.hidden || !currentUser) return;
+        try {
+          const { changed, rows } = await fetchSpreadsheetRows(sheetSyncUrl, true);
+          if (changed && rows.length > 0) {
+            renderAll();
+            showToast('Perubahan di Spreadsheet terdeteksi — Dashboard diperbarui otomatis.', 'info');
+          }
+        } catch (_) {}
+      }, sheetSyncIntervalMs);
     }
 
-    function enterApp() {
-      document.getElementById('login-view').classList.add('hidden');
+    async function loadAllData(forceFirestore = false) {
+      if (IS_PREVIEW) {
+        renderAll();
+        return;
+      }
+      try {
+        if (sheetSyncUrl) {
+          try {
+            const { changed, rows } = await fetchSpreadsheetRows(sheetSyncUrl, !forceFirestore);
+            if (rows.length > 0) {
+              if (changed || workOrders.length === 0) syncActiveWorkOrdersFromSheets();
+              restartSheetPolling();
+            }
+          } catch (_) {
+            if (!hasLoadedFirestoreWO || forceFirestore) {
+              const woSnap = await fs.getDocs(fs.collection(db, 'work_orders'));
+              workOrders = woSnap.docs.map(d => ({ docId: d.id, ...d.data() }));
+              hasLoadedFirestoreWO = true;
+            }
+          }
+        } else if (!hasLoadedFirestoreWO || forceFirestore) {
+          const woSnap = await fs.getDocs(fs.collection(db, 'work_orders'));
+          workOrders = woSnap.docs.map(d => ({ docId: d.id, ...d.data() }));
+          hasLoadedFirestoreWO = true;
+        }
+
+        if (currentUser && currentUser.role === 'admin' && (usersPetugas.length === 0 || forceFirestore)) {
+          try {
+            const ptgSnap = await fs.getDocs(fs.collection(db, 'users_petugas'));
+            usersPetugas = ptgSnap.docs.map(d => ({ docId: d.id, ...d.data() }));
+          } catch (_) {
+            // Tetap lanjutkan render jika Firestore sedang offline / unreachable
+          }
+        }
+        renderAll();
+      } catch (err) {
+        showToast('Gagal memuat data: ' + err.message, 'error');
+      }
+    }
+
+    // ==================== LOGIN HYBRID ====================
+    const tabAdmin = document.getElementById('tab-login-admin');
+    const tabPetugas = document.getElementById('tab-login-petugas');
+    const formAdmin = document.getElementById('form-login-admin');
+    const formPetugas = document.getElementById('form-login-petugas');
+
+    tabAdmin.addEventListener('click', () => {
+      tabAdmin.className = 'py-2 text-xs font-bold rounded-lg bg-white text-sidebar shadow-sm transition';
+      tabPetugas.className = 'py-2 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-700 transition';
+      formAdmin.classList.remove('hidden');
+      formPetugas.classList.add('hidden');
+    });
+
+    tabPetugas.addEventListener('click', () => {
+      tabPetugas.className = 'py-2 text-xs font-bold rounded-lg bg-white text-sidebar shadow-sm transition';
+      tabAdmin.className = 'py-2 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-700 transition';
+      formPetugas.classList.remove('hidden');
+      formAdmin.classList.add('hidden');
+    });
+
+    formAdmin.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('admin-email').value.trim();
+      const password = document.getElementById('admin-password').value;
+
+      if (IS_PREVIEW) {
+        if (email === 'admin@sumatra.id' && password === 'admin123') {
+          currentUser = { role: 'admin', name: 'Admin Sumatra', id: email };
+          selectedPetugas = 'ALL';
+          enterApp();
+          showToast('Berhasil login sebagai Admin (Mode Preview)');
+        } else {
+          showToast('Email atau password demo Admin salah!', 'error');
+        }
+        return;
+      }
+
+      try {
+        const cred = await fs.signInWithEmailAndPassword(auth, email, password);
+        currentUser = { role: 'admin', name: cred.user.email.split('@')[0], id: cred.user.email };
+        selectedPetugas = 'ALL';
+        enterApp();
+        showToast('Berhasil login sebagai Admin');
+      } catch (err) {
+        showToast('Login Admin gagal: ' + err.message, 'error');
+      }
+    });
+
+    formPetugas.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nip = document.getElementById('petugas-nip').value.trim();
+      const password = document.getElementById('petugas-password').value;
+
+      if (IS_PREVIEW) {
+        const found = usersPetugas.find(p => p.nip === nip && p.password === password && p.aktif);
+        if (found) {
+          currentUser = { role: 'petugas', name: found.nama_lengkap, id: found.nip, nip: found.nip };
+          selectedPetugas = found.nama_lengkap;
+          enterApp();
+          showToast(`Selamat datang, ${found.nama_lengkap}`);
+        } else {
+          showToast('NIP atau password Petugas salah / nonaktif!', 'error');
+        }
+        return;
+      }
+
+      try {
+        const q = fs.query(
+          fs.collection(db, 'users_petugas'),
+          fs.where('nip', '==', nip),
+          fs.where('password', '==', password)
+        );
+        const snap = await fs.getDocs(q);
+        if (snap.empty) {
+          showToast('NIP atau password Petugas tidak ditemukan!', 'error');
+          return;
+        }
+        const ptg = snap.docs[0].data();
+        if (!ptg.aktif) {
+          showToast('Akun Petugas Anda sedang dinonaktifkan oleh Admin.', 'error');
+          return;
+        }
+        currentUser = { role: 'petugas', name: ptg.nama_lengkap, id: ptg.nip, nip: ptg.nip };
+        selectedPetugas = ptg.nama_lengkap;
+        enterApp();
+        showToast(`Selamat datang, ${ptg.nama_lengkap}`);
+      } catch (err) {
+        showToast('Gagal validasi Petugas: ' + err.message, 'error');
+      }
+    });
+
+    async function enterApp(targetPage = null) {
+      document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
 
-      // Apply role visibility
-      const isAdmin = currentUser.role === 'admin';
+      const initials = currentUser.name.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
+      document.getElementById('user-avatar').textContent = initials;
+      document.getElementById('settings-avatar').textContent = initials;
+      document.getElementById('user-display-name').textContent = currentUser.name;
+      document.getElementById('user-display-role').textContent = currentUser.role === 'admin' ? 'Administrator' : 'Petugas Lapangan';
+      document.getElementById('settings-name').textContent = currentUser.name;
+      document.getElementById('settings-role').textContent = currentUser.role === 'admin' ? 'Administrator (Firebase Auth)' : 'Petugas (Hybrid Firestore)';
+      document.getElementById('settings-id').textContent = currentUser.id;
+
       document.querySelectorAll('.admin-only').forEach(el => {
-        el.classList.toggle('hidden', !isAdmin);
+        if (currentUser.role === 'admin') {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
       });
 
-      // Header & Profile Info
-      const initials = (currentUser.name || 'U').charAt(0).toUpperCase();
-      document.getElementById('header-avatar').textContent = initials;
-      document.getElementById('header-user-name').textContent = currentUser.name;
-      document.getElementById('header-user-role').textContent = isAdmin ? 'Admin' : 'Petugas';
+      const modeCard = document.getElementById('settings-mode-card');
+      if (IS_PREVIEW) {
+        modeCard.className = 'p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-xs space-y-1';
+        modeCard.innerHTML = `<p class="font-bold">Mode Preview (In-Memory Demo)</p><p>Data berjalan sementara di memori browser tanpa koneksi ke Firebase Firestore.</p>`;
+      } else {
+        modeCard.className = 'p-4 rounded-xl border border-teal-200 bg-teal-50 text-teal-900 text-xs space-y-1';
+        modeCard.innerHTML = `<p class="font-bold">Mode Produksi (Firebase Firestore + Live Sheet Sync)</p><p>Terhubung ke project <code class="font-mono">${firebaseConfig.projectId}</code> dengan sinkronisasi Spreadsheet otomatis.</p>`;
+      }
 
-      document.getElementById('profile-avatar').textContent = initials;
-      document.getElementById('profile-name').textContent = currentUser.name;
-      document.getElementById('profile-role').textContent = isAdmin ? 'Administrator (Akses Penuh)' : 'Petugas (Read-Only)';
-      document.getElementById('profile-identifier').textContent = currentUser.identifier;
-      document.getElementById('profile-location').textContent = currentUser.lokasi || '-';
-      document.getElementById('profile-mode').textContent = IS_PREVIEW ? 'Preview (In-Memory)' : 'Firebase Live';
-
-      navigateTo('overview');
-      renderAll();
-      showToast(`Selamat datang, ${currentUser.name}!`);
+      navigateTo(targetPage || 'dashboard');
+      await loadAllData();
     }
 
-    window.handleLogout = async () => {
-      stopRealtimeListeners();
-      if (!IS_PREVIEW && fbAuth && fbAuth.currentUser) {
-        try { await fbModules.authMod.signOut(fbAuth); } catch (_) {}
+    async function handleLogout() {
+      if (!IS_PREVIEW && currentUser?.role === 'admin' && auth) {
+        try { await fs.signOut(auth); } catch (_) {}
       }
       currentUser = null;
+      selectedPetugas = 'ALL';
+      currentPage = 'dashboard';
       document.getElementById('app-shell').classList.add('hidden');
-      document.getElementById('login-view').classList.remove('hidden');
-      document.getElementById('login-password').value = '';
+      document.getElementById('login-screen').classList.remove('hidden');
+      formAdmin.reset();
+      formPetugas.reset();
+      showToast('Anda telah keluar dari aplikasi', 'info');
+    }
+    document.getElementById('desktop-logout-btn').addEventListener('click', handleLogout);
+    document.getElementById('settings-logout-btn').addEventListener('click', handleLogout);
+
+    // ==================== NAVIGASI ====================
+    const pageTitles = {
+      dashboard: 'Dashboard',
+      'work-orders': 'Data Work Order',
+      petugas: 'Daftar Petugas',
+      laporan: 'Laporan & Export',
+      settings: 'Pengaturan'
     };
 
-    // ---------------------------------------------------------
-    // 5. Navigation
-    // ---------------------------------------------------------
-    const pageMeta = {
-      overview: { title: 'Dashboard Overview', sub: 'Ringkasan performa Corrective & Preventive Maintenance' },
-      corrective: { title: 'Data Corrective', sub: 'Pemantauan Work Order & Jam Kerja perbaikan reaktif' },
-      preventive: { title: 'Data Preventive', sub: 'Pemantauan Work Order & Jam Kerja pemeliharaan terjadwal' },
-      petugas: { title: 'Manajemen Petugas', sub: 'Kelola profil & akun login petugas lapangan' },
-      profil: { title: 'Profil / Logout', sub: 'Informasi akun aktif dan pengaturan sesi' }
-    };
+    function navigateTo(page) {
+      if (page === 'petugas' && currentUser?.role !== 'admin') return;
+      currentPage = page;
 
-    window.navigateTo = (view) => {
-      if (view === 'petugas' && currentUser?.role !== 'admin') return;
-      document.querySelectorAll('.page-view').forEach(s => s.classList.add('hidden'));
-      document.getElementById(`view-${view}`).classList.remove('hidden');
+      Object.keys(pageTitles).forEach(p => {
+        const sec = document.getElementById(`page-${p}`);
+        if (sec) sec.classList.toggle('hidden', p !== page);
+      });
+      document.getElementById('page-title').textContent = pageTitles[page] || 'Dashboard';
 
-      document.getElementById('page-title').textContent = pageMeta[view].title;
-      document.getElementById('page-subtitle').textContent = pageMeta[view].sub;
-
-      // Highlight Desktop Nav
       document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.nav === view;
-        btn.className = `nav-btn ${btn.classList.contains('admin-only') ? 'admin-only' : ''} w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all border-l-4 ${
-          active ? 'bg-white/15 text-white border-[#F59E0B]' : 'text-teal-100 hover:bg-white/10 hover:text-white border-transparent'
-        }`;
+        const active = btn.dataset.page === page;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-bold bg-white/15 text-white border-l-4 border-accent-amber transition'
+          : 'nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-[#A7C7C7] hover:text-white hover:bg-white/10 transition';
       });
 
-      // Highlight Mobile Nav
-      document.querySelectorAll('.nav-btn-mob').forEach(btn => {
-        const active = btn.dataset.nav === view;
-        btn.className = `nav-btn-mob ${btn.classList.contains('admin-only') ? 'admin-only' : ''} flex flex-col items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-semibold ${
-          active ? 'text-[#F59E0B]' : 'text-teal-100'
-        }`;
+      document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+        const active = btn.dataset.page === page;
+        btn.className = active
+          ? 'mob-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-bold bg-white/15 text-accent-amber transition'
+          : 'mob-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-medium text-[#A7C7C7] transition';
       });
 
-      if (currentUser?.role !== 'admin') {
-        document.querySelectorAll('.admin-only').forEach(el => el.classList.add('hidden'));
-      }
-    };
-
-    // ---------------------------------------------------------
-    // 6. Render KPI, Charts & Tables
-    // ---------------------------------------------------------
-    function syncPeriodOptions() {
-      const selectEl = document.getElementById('filter-periode');
-      if (!selectEl) return;
-
-      const periods = new Set();
-      [...state.corrective_records, ...state.preventive_records].forEach(r => {
-        const p = (r.periode || '').trim();
-        if (p) periods.add(p);
-      });
-
-      const sortedPeriods = Array.from(periods).sort((a, b) => a.localeCompare(b, 'id'));
-      if (selectedPeriod !== 'ALL' && !periods.has(selectedPeriod)) {
-        selectedPeriod = 'ALL';
-      }
-
-      selectEl.innerHTML = `<option value="ALL">Semua Bulan</option>` +
-        sortedPeriods.map(p => `<option value="${p}">${p}</option>`).join('');
-      selectEl.value = selectedPeriod;
+      if (page === 'dashboard') renderDashboard();
+      if (page === 'work-orders') renderCrudWO();
+      if (page === 'petugas') renderCrudPetugas();
+      if (page === 'laporan') renderLaporan();
     }
 
-    window.handlePeriodFilterChange = (val) => {
-      selectedPeriod = val || 'ALL';
-      renderKPIsAndCharts();
-    };
+    document.querySelectorAll('.nav-btn, .mob-nav-btn, .nav-cta-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.page) navigateTo(btn.dataset.page);
+      });
+    });
 
-    function renderAll() {
-      syncPeriodOptions();
-      renderKPIsAndCharts();
-      renderRecordTable('corrective');
-      renderRecordTable('preventive');
-      renderPetugasTable();
+    document.getElementById('btn-refresh').addEventListener('click', async () => {
+      lastSheetHash = '';
+      await loadAllData(true);
+      showToast('Data berhasil dimuat ulang', 'info');
+    });
+
+    // ==================== DROPDOWN SHEET MODE & PETUGAS ====================
+    const dropdownSheetMode = document.getElementById('dropdown-sheet-mode');
+    dropdownSheetMode.addEventListener('change', async (e) => {
+      selectedSheetMode = e.target.value;
+      syncActiveWorkOrdersFromSheets();
+      if (selectedSheetMode === 'preventive' && preventiveWO.length === 0 && sheetSyncUrl && !IS_PREVIEW) {
+        await loadAllData(false);
+      } else {
+        renderAll();
+      }
+      const modeLabel = selectedSheetMode === 'all' ? 'Semua Sheet' : selectedSheetMode === 'preventive' ? 'Preventive' : 'Corrective';
+      showToast(`Menampilkan data sheet: ${modeLabel}`, 'info');
+    });
+
+    const dropdownPetugas = document.getElementById('dropdown-petugas');
+    dropdownPetugas.addEventListener('change', (e) => {
+      selectedPetugas = e.target.value;
+      renderDashboard();
+      renderCrudWO();
+    });
+
+    function populatePetugasDropdown() {
+      const normalize = (n) => String(n || '').toUpperCase().replace(/\s+/g, ' ').trim();
+
+      // Urutan prioritas diambil dari daftar nama petugas di sheet Preventive
+      const preventiveOrder = [...new Set([
+        ...preventiveWO.map(w => normalize(w.manpower)).filter(Boolean),
+        ...usersPetugas.map(p => normalize(p.nama_lengkap)).filter(Boolean)
+      ])];
+
+      const allNames = [...new Set([
+        ...preventiveOrder,
+        ...workOrders.map(w => normalize(w.manpower)).filter(Boolean)
+      ])];
+
+      const uniqueNames = allNames.sort((a, b) => {
+        const idxA = preventiveOrder.indexOf(a);
+        const idxB = preventiveOrder.indexOf(b);
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA !== -1) return -1;
+        if (idxB !== -1) return 1;
+        return a.localeCompare(b);
+      });
+
+      const datalist = document.getElementById('manpower-datalist');
+      datalist.innerHTML = uniqueNames.map(n => `<option value="${n}"></option>`).join('');
+
+      if (currentUser?.role === 'petugas') {
+        dropdownPetugas.innerHTML = `<option value="${currentUser.name}">${currentUser.name}</option>`;
+        dropdownPetugas.value = currentUser.name;
+        dropdownPetugas.disabled = true;
+        selectedPetugas = currentUser.name;
+      } else {
+        dropdownPetugas.disabled = false;
+        const prev = selectedPetugas;
+        dropdownPetugas.innerHTML = `<option value="ALL">Semua Petugas</option>` +
+          uniqueNames.map(n => `<option value="${n}">${n}</option>`).join('');
+        if (prev === 'ALL' || uniqueNames.includes(prev)) {
+          dropdownPetugas.value = prev;
+        } else {
+          selectedPetugas = 'ALL';
+          dropdownPetugas.value = 'ALL';
+        }
+      }
     }
 
-    function renderKPIsAndCharts() {
-      const allCorr = state.corrective_records;
-      const allPrev = state.preventive_records;
-
-      const corr = selectedPeriod === 'ALL'
-        ? allCorr
-        : allCorr.filter(r => (r.periode || '').trim() === selectedPeriod);
-      const prev = selectedPeriod === 'ALL'
-        ? allPrev
-        : allPrev.filter(r => (r.periode || '').trim() === selectedPeriod);
-
-      const sumCorrWO = corr.reduce((a, b) => a + Number(b.work_order || 0), 0);
-      const sumCorrJam = corr.reduce((a, b) => a + Number(b.jam_kerja || 0), 0);
-      const uniqCorrPetugas = new Set(corr.map(r => r.id_petugas || r.nama_petugas)).size;
-
-      const sumPrevWO = prev.reduce((a, b) => a + Number(b.work_order || 0), 0);
-      const sumPrevJam = prev.reduce((a, b) => a + Number(b.jam_kerja || 0), 0);
-      const uniqPrevPetugas = new Set(prev.map(r => r.id_petugas || r.nama_petugas)).size;
-
-      document.getElementById('kpi-corr-wo').textContent = sumCorrWO.toLocaleString('id-ID');
-      document.getElementById('kpi-corr-jam').textContent = sumCorrJam.toLocaleString('id-ID', { maximumFractionDigits: 1 });
-      document.getElementById('kpi-corr-petugas').textContent = uniqCorrPetugas;
-
-      document.getElementById('kpi-prev-wo').textContent = sumPrevWO.toLocaleString('id-ID');
-      document.getElementById('kpi-prev-jam').textContent = sumPrevJam.toLocaleString('id-ID', { maximumFractionDigits: 1 });
-      document.getElementById('kpi-prev-petugas').textContent = uniqPrevPetugas;
-
-      // Aggregate per Petugas (sesuai filter periode aktif)
-      const petugasMap = {};
-      corr.forEach(r => {
-        const key = r.nama_petugas || r.id_petugas;
-        if (!petugasMap[key]) petugasMap[key] = { corrWO: 0, prevWO: 0, corrJam: 0, prevJam: 0 };
-        petugasMap[key].corrWO += Number(r.work_order || 0);
-        petugasMap[key].corrJam += Number(r.jam_kerja || 0);
+    function getFilteredWO() {
+      if (selectedPetugas === 'ALL') return workOrders;
+      const target = selectedPetugas.toLowerCase();
+      return workOrders.filter(w => {
+        const mp = (w.manpower || '').toLowerCase();
+        if (mp === target) return true;
+        const parts = mp.split(/[,;&/]+/).map(s => s.trim());
+        return parts.includes(target);
       });
-      prev.forEach(r => {
-        const key = r.nama_petugas || r.id_petugas;
-        if (!petugasMap[key]) petugasMap[key] = { corrWO: 0, prevWO: 0, corrJam: 0, prevJam: 0 };
-        petugasMap[key].prevWO += Number(r.work_order || 0);
-        petugasMap[key].prevJam += Number(r.jam_kerja || 0);
-      });
+    }
 
-      // Aggregate per Bulan (seluruh data agar tren bulanan terlihat jelas)
+    // ==================== PARSE BULAN & EXCEL SERIAL DATE ====================
+    function parseMonthKey(rawDate) {
+      if (!rawDate) return null;
+      const str = String(rawDate).trim();
+
+      // Konversi Excel serial date (contoh: 46027.2918) ke tanggal JS
+      if (/^\d+(\.\d+)?$/.test(str)) {
+        const serial = parseFloat(str);
+        if (serial > 20000 && serial < 80000) {
+          const utcDays = Math.floor(serial - 25569);
+          const d = new Date(utcDays * 86400 * 1000);
+          if (!isNaN(d.getTime())) {
+            const y = d.getUTCFullYear();
+            const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+            return `${y}-${m}`;
+          }
+        }
+      }
+
+      // Format tanggal Indonesia / Inggris dengan nama bulan (contoh: 12 Jan 2026, Jan 2026, Des 2026)
+      const monthNames = {
+        jan: '01', januari: '01', january: '01',
+        feb: '02', februari: '02', february: '02',
+        mar: '03', maret: '03', march: '03',
+        apr: '04', april: '04',
+        mei: '05', may: '05',
+        jun: '06', juni: '06', june: '06',
+        jul: '07', juli: '07', july: '07',
+        ags: '08', agu: '08', agustus: '08', aug: '08', august: '08',
+        sep: '09', sept: '09', september: '09',
+        okt: '10', oktober: '10', oct: '10', october: '10',
+        nov: '11', november: '11',
+        des: '12', desember: '12', dec: '12', december: '12'
+      };
+      const namedMatch = str.match(/(?:^|\b)(\d{1,2})?\s*([a-zA-Z]+)[\s,-]+(\d{4})(?:\b|$)/);
+      if (namedMatch) {
+        const mKey = monthNames[namedMatch[2].toLowerCase()];
+        if (mKey) return `${namedMatch[3]}-${mKey}`;
+      }
+
+      const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})/);
+      if (isoMatch) {
+        return `${isoMatch[1]}-${String(isoMatch[2]).padStart(2, '0')}`;
+      }
+
+      const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (dmyMatch) {
+        return `${dmyMatch[3]}-${String(dmyMatch[2]).padStart(2, '0')}`;
+      }
+
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) {
+        const y = parsed.getFullYear();
+        const m = String(parsed.getMonth() + 1).padStart(2, '0');
+        return `${y}-${m}`;
+      }
+      return null;
+    }
+
+    function formatMonthLabel(monthKey) {
+      const [y, m] = monthKey.split('-');
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
+      const idx = Math.max(0, Math.min(11, (parseInt(m, 10) || 1) - 1));
+      return `${months[idx]} ${y}`;
+    }
+
+    // ==================== RENDER DASHBOARD & CHARTS ====================
+    function renderDashboard() {
+      const list = getFilteredWO();
+      const totalWO = list.length;
+      const totalDurasi = list.reduce((sum, w) => sum + (parseFloat(w.total_durasi_jam) || 0), 0);
+      const selesaiCount = list.filter(w => (w.status || '').toLowerCase().includes('selesai')).length;
+      const sendBackCount = list.filter(w => (w.status || '').toLowerCase().includes('send back')).length;
+      const prosesCount = Math.max(0, totalWO - selesaiCount - sendBackCount);
+      const activeManpower = new Set(list.map(w => (w.manpower || '').trim()).filter(Boolean)).size;
+
+      const sheetLabel = selectedSheetMode === 'all' ? 'Semua Sheet' : selectedSheetMode === 'preventive' ? 'Preventive' : 'Corrective';
+      const petugasLabel = selectedPetugas === 'ALL' ? 'Semua Petugas' : selectedPetugas;
+      document.getElementById('overview-petugas-label').textContent = `${sheetLabel} • ${petugasLabel}`;
+
+      document.getElementById('kpi-total-wo').textContent = totalWO;
+      document.getElementById('kpi-total-durasi').textContent = totalDurasi.toFixed(2);
+      document.getElementById('kpi-wo-selesai').textContent = selesaiCount;
+      document.getElementById('kpi-wo-proses').textContent = prosesCount;
+      document.getElementById('kpi-wo-sendback').textContent = sendBackCount;
+      document.getElementById('kpi-total-manpower').textContent = activeManpower;
+
+      document.getElementById('sidebar-wo-badge').textContent = totalWO;
+      document.getElementById('notif-dot').textContent = sendBackCount;
+      document.getElementById('chart-durasi-total-pill').textContent = `${totalDurasi.toFixed(2)} Jam`;
+
+      // Agregasi bulanan untuk Durasi Kerja (Jam) & Tren Penyelesaian WO
       const monthlyMap = {};
-      allCorr.forEach(r => {
-        const p = (r.periode || 'Tanpa Periode').trim();
-        if (!monthlyMap[p]) monthlyMap[p] = { corrWO: 0, prevWO: 0 };
-        monthlyMap[p].corrWO += Number(r.work_order || 0);
+      list.forEach(w => {
+        const key = parseMonthKey(w.tanggal_dibuat) || 'Tanpa Tanggal';
+        if (!monthlyMap[key]) {
+          monthlyMap[key] = { durasi: 0, total: 0, selesai: 0 };
+        }
+        monthlyMap[key].durasi += parseFloat(w.total_durasi_jam) || 0;
+        monthlyMap[key].total += 1;
+        if ((w.status || '').toLowerCase().includes('selesai')) {
+          monthlyMap[key].selesai += 1;
+        }
       });
-      allPrev.forEach(r => {
-        const p = (r.periode || 'Tanpa Periode').trim();
-        if (!monthlyMap[p]) monthlyMap[p] = { corrWO: 0, prevWO: 0 };
-        monthlyMap[p].prevWO += Number(r.work_order || 0);
+
+      const sortedKeys = Object.keys(monthlyMap).sort((a, b) => {
+        if (a === 'Tanpa Tanggal') return 1;
+        if (b === 'Tanpa Tanggal') return -1;
+        return a.localeCompare(b);
       });
-      const monthLabels = Object.keys(monthlyMap).sort((a, b) => a.localeCompare(b, 'id'));
 
-      const labels = Object.keys(petugasMap);
-      const corrJamArr = labels.map(k => petugasMap[k].corrJam);
-      const prevJamArr = labels.map(k => petugasMap[k].prevJam);
+      const monthLabels = sortedKeys.map(k => (k === 'Tanpa Tanggal' ? k : formatMonthLabel(k)));
+      const durasiValues = sortedKeys.map(k => Number(monthlyMap[k].durasi.toFixed(2)));
+      const trenTotalValues = sortedKeys.map(k => monthlyMap[k].total);
+      const trenSelesaiValues = sortedKeys.map(k => monthlyMap[k].selesai);
 
-      const topCorrective = labels
-        .map(name => ({ name, wo: petugasMap[name].corrWO }))
-        .filter(x => x.wo > 0)
-        .sort((a, b) => b.wo - a.wo)
-        .slice(0, 5);
+      const maxDurasi = Math.max(0, ...durasiValues);
+      const barColors = durasiValues.map(v => (v > 0 && v === maxDurasi ? '#1BC5BD' : '#3B9EEB'));
 
-      const topPreventive = labels
-        .map(name => ({ name, wo: petugasMap[name].prevWO }))
-        .filter(x => x.wo > 0)
-        .sort((a, b) => b.wo - a.wo)
-        .slice(0, 5);
+      // Plugin ringan untuk menampilkan angka nilai langsung di atas batang/titik grafik
+      const valueLabelsPlugin = {
+        id: 'valueLabelsPlugin',
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          ctx.save();
+          ctx.font = '700 10px "Plus Jakarta Sans", Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          chart.data.datasets.forEach((dataset, dsIdx) => {
+            const meta = chart.getDatasetMeta(dsIdx);
+            if (!meta || meta.hidden) return;
+            ctx.fillStyle = dataset.borderColor || '#075E5E';
+            meta.data.forEach((bar, i) => {
+              const val = dataset.data[i];
+              if (val === undefined || val === null) return;
+              const labelText = typeof val === 'number' && !Number.isInteger(val) ? val.toFixed(1) : String(val);
+              ctx.fillText(labelText, bar.x, bar.y - 4);
+            });
+          });
+          ctx.restore();
+        }
+      };
 
-      // Destroy previous chart instances safely
-      Object.values(charts).forEach(c => { if (c) c.destroy(); });
-
-      // 1. Bar Chart: Total WO Corrective vs Preventive
-      charts.woCompare = new Chart(document.getElementById('chart-wo-compare'), {
+      // 1. Bar Chart: Durasi Kerja (Jam) per Bulan
+      if (chartBarDurasi) chartBarDurasi.destroy();
+      chartBarDurasi = new Chart(document.getElementById('chart-bar-durasi'), {
         type: 'bar',
         data: {
-          labels: ['Corrective', 'Preventive'],
+          labels: monthLabels,
           datasets: [{
-            label: 'Total Work Order',
-            data: [sumCorrWO, sumPrevWO],
-            backgroundColor: ['#F97316', '#14B8A6'],
-            borderRadius: 12,
-            barThickness: 48
+            label: 'Durasi (Jam)',
+            data: durasiValues,
+            backgroundColor: barColors,
+            borderColor: '#075E5E',
+            borderRadius: 6,
+            maxBarThickness: 32
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          layout: { padding: { top: 18 } },
           plugins: { legend: { display: false } },
           scales: {
-            y: { beginAtZero: true, grid: { color: '#F1F5F9' } },
-            x: { grid: { display: false } }
+            x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+            y: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { font: { size: 10 } } }
           }
-        }
+        },
+        plugins: [valueLabelsPlugin]
       });
 
-      // 2. Area/Line Chart: Jam Kerja per Petugas
-      charts.jamArea = new Chart(document.getElementById('chart-jam-area'), {
+      // 2. Area Chart: Tren Penyelesaian Work Order per Bulan
+      if (chartAreaTren) chartAreaTren.destroy();
+      chartAreaTren = new Chart(document.getElementById('chart-area-tren'), {
         type: 'line',
         data: {
-          labels: labels.length ? labels : ['Belum ada data'],
+          labels: monthLabels,
           datasets: [
             {
-              label: 'Corrective (Jam)',
-              data: labels.length ? corrJamArr : [0],
-              borderColor: '#F97316',
-              backgroundColor: 'rgba(249, 115, 22, 0.14)',
+              label: 'Selesai',
+              data: trenSelesaiValues,
+              borderColor: '#1BC5BD',
+              backgroundColor: 'rgba(27, 197, 189, 0.14)',
               fill: true,
               tension: 0.35,
-              borderWidth: 2.5,
-              pointRadius: 4
+              pointRadius: 3
             },
             {
-              label: 'Preventive (Jam)',
-              data: labels.length ? prevJamArr : [0],
-              borderColor: '#3B82F6',
-              backgroundColor: 'rgba(59, 130, 246, 0.14)',
+              label: 'Total WO',
+              data: trenTotalValues,
+              borderColor: '#3B9EEB',
+              backgroundColor: 'rgba(59, 158, 235, 0.08)',
               fill: true,
               tension: 0.35,
-              borderWidth: 2.5,
-              pointRadius: 4
+              pointRadius: 3
             }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { position: 'top', align: 'end', labels: { usePointStyle: true, boxWidth: 8 } } },
+          layout: { padding: { top: 18 } },
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { display: false } },
           scales: {
-            y: { beginAtZero: true, grid: { color: '#F1F5F9' } },
-            x: { grid: { display: false } }
+            x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+            y: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { font: { size: 10 } } }
           }
-        }
-      });
-
-      // 2.5 Bar Chart: Tren Data Perbulan
-      charts.monthlyTrend = new Chart(document.getElementById('chart-monthly-trend'), {
-        type: 'bar',
-        data: {
-          labels: monthLabels.length ? monthLabels : ['Belum ada data'],
-          datasets: [
-            {
-              label: 'WO Corrective',
-              data: monthLabels.length ? monthLabels.map(m => monthlyMap[m].corrWO) : [0],
-              backgroundColor: '#F97316',
-              borderRadius: 8,
-              barThickness: 24
-            },
-            {
-              label: 'WO Preventive',
-              data: monthLabels.length ? monthLabels.map(m => monthlyMap[m].prevWO) : [0],
-              backgroundColor: '#14B8A6',
-              borderRadius: 8,
-              barThickness: 24
-            }
-          ]
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'top', align: 'end', labels: { usePointStyle: true, boxWidth: 8 } } },
-          scales: {
-            y: { beginAtZero: true, grid: { color: '#F1F5F9' } },
-            x: { grid: { display: false } }
-          }
-        }
+        plugins: [valueLabelsPlugin]
       });
 
-      // 3. Donut Chart: Proporsi Beban Kerja (WO Corrective vs Preventive)
-      const totalWO = sumCorrWO + sumPrevWO;
-      charts.donut = new Chart(document.getElementById('chart-proportion-donut'), {
+      // 3. Donut Chart: Proporsi Status
+      if (chartDonutStatus) chartDonutStatus.destroy();
+      chartDonutStatus = new Chart(document.getElementById('chart-donut-status'), {
         type: 'doughnut',
         data: {
-          labels: ['Corrective', 'Preventive'],
+          labels: ['Selesai', 'Sedang Dikerjakan', 'Send Back'],
           datasets: [{
-            data: totalWO > 0 ? [sumCorrWO, sumPrevWO] : [0, 0],
-            backgroundColor: ['#F97316', '#14B8A6'],
-            borderWidth: 0,
-            hoverOffset: 6
+            data: [selesaiCount, prosesCount, sendBackCount],
+            backgroundColor: ['#1BC5BD', '#FBC514', '#D9363E'],
+            borderWidth: 0
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          cutout: '68%',
-          plugins: {
-            legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 14 } }
-          }
+          cutout: '66%',
+          plugins: { legend: { display: false } }
         }
       });
 
-      // 4. Horizontal Bar Charts: Top Petugas Corrective & Preventive (Terpisah)
-      charts.topCorrective = new Chart(document.getElementById('chart-top-corrective'), {
+      // 4. Horizontal Bar: Sumber Corrective
+      const sumberCounts = {};
+      list.forEach(w => {
+        const s = w.sumber_corrective || 'Lainnya';
+        sumberCounts[s] = (sumberCounts[s] || 0) + 1;
+      });
+      const sumberLabels = Object.keys(sumberCounts);
+      const sumberData = Object.values(sumberCounts);
+      const sumberPalette = ['#3B9EEB', '#F58350', '#1BC5BD', '#FBC514', '#075E5E'];
+
+      if (chartHbarSumber) chartHbarSumber.destroy();
+      chartHbarSumber = new Chart(document.getElementById('chart-hbar-sumber'), {
         type: 'bar',
         data: {
-          labels: topCorrective.length ? topCorrective.map(x => x.name) : ['Belum ada data'],
+          labels: sumberLabels,
           datasets: [{
-            label: 'WO Corrective',
-            data: topCorrective.length ? topCorrective.map(x => x.wo) : [0],
-            backgroundColor: '#F97316',
-            borderRadius: 8,
-            barThickness: 22
+            label: 'Jumlah WO',
+            data: sumberData,
+            backgroundColor: sumberLabels.map((_, i) => sumberPalette[i % sumberPalette.length]),
+            borderRadius: 999,
+            maxBarThickness: 18
           }]
         },
         options: {
@@ -1231,260 +1839,529 @@
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { beginAtZero: true, grid: { color: '#FFEDD5' } },
-            y: { grid: { display: false } }
+            x: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { font: { size: 10 } } },
+            y: { grid: { display: false }, ticks: { font: { size: 10 } } }
           }
         }
       });
 
-      charts.topPreventive = new Chart(document.getElementById('chart-top-preventive'), {
-        type: 'bar',
-        data: {
-          labels: topPreventive.length ? topPreventive.map(x => x.name) : ['Belum ada data'],
-          datasets: [{
-            label: 'WO Preventive',
-            data: topPreventive.length ? topPreventive.map(x => x.wo) : [0],
-            backgroundColor: '#14B8A6',
-            borderRadius: 8,
-            barThickness: 22
-          }]
-        },
-        options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { beginAtZero: true, grid: { color: '#CCFBF1' } },
-            y: { grid: { display: false } }
-          }
-        }
-      });
+      // Tabel Ringkas Dashboard
+      const tbody = document.getElementById('dashboard-wo-tbody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">Tidak ada data Work Order untuk filter ini.</td></tr>`;
+      } else {
+        tbody.innerHTML = list.slice(0, 10).map(w => `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-2 pr-2 font-mono font-bold text-sidebar whitespace-nowrap">${w.id_wo}</td>
+            <td class="py-2 pr-2 text-slate-700 max-w-[180px] truncate" title="${w.nama_wo}">${w.nama_wo}</td>
+            <td class="py-2 pr-2 whitespace-nowrap">${getStatusBadge(w.status)}</td>
+            <td class="py-2 pr-2 text-slate-600 whitespace-nowrap">${w.sumber_corrective}</td>
+            <td class="py-2 pr-2 text-right font-bold text-slate-800 whitespace-nowrap">${(parseFloat(w.total_durasi_jam) || 0).toFixed(2)}</td>
+            <td class="py-2 text-slate-700 font-medium whitespace-nowrap">${w.manpower}</td>
+          </tr>
+        `).join('');
+      }
     }
 
-    function renderRecordTable(type) {
-      const colName = type === 'corrective' ? 'corrective_records' : 'preventive_records';
-      const tbody = document.getElementById(`table-${type}-body`);
-      const list = state[colName];
-      const isAdmin = currentUser?.role === 'admin';
+    function renderAll() {
+      populatePetugasDropdown();
+      renderDashboard();
+      if (currentPage === 'work-orders') renderCrudWO();
+      if (currentPage === 'petugas' && currentUser?.role === 'admin') renderCrudPetugas();
+      if (currentPage === 'laporan') renderLaporan();
+    }
 
-      if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="${isAdmin ? 5 : 4}" class="py-10 text-center text-gray-400 text-xs">Belum ada data ${type}.</td></tr>`;
+    // ==================== CRUD WORK ORDER ====================
+    document.getElementById('wo-search-input').addEventListener('input', renderCrudWO);
+    document.getElementById('wo-status-filter').addEventListener('change', renderCrudWO);
+
+    function renderCrudWO() {
+      const search = document.getElementById('wo-search-input').value.toLowerCase();
+      const statusF = document.getElementById('wo-status-filter').value;
+      let list = getFilteredWO();
+
+      if (statusF !== 'ALL') list = list.filter(w => w.status === statusF);
+      if (search) {
+        list = list.filter(w =>
+          (w.id_wo || '').toLowerCase().includes(search) ||
+          (w.nama_wo || '').toLowerCase().includes(search) ||
+          (w.manpower || '').toLowerCase().includes(search)
+        );
+      }
+
+      const tbody = document.getElementById('crud-wo-tbody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">Belum ada data Work Order.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = list.map(row => `
-        <tr class="hover:bg-gray-50/80 transition-colors">
-          <td class="py-3 px-3 font-semibold text-gray-800">${row.nama_petugas}</td>
-          <td class="py-3 px-3 text-gray-500 text-xs">${row.periode || '-'}</td>
-          <td class="py-3 px-3 text-right font-bold text-[#F97316]">${Number(row.work_order).toLocaleString('id-ID')}</td>
-          <td class="py-3 px-3 text-right font-bold text-[#0B5B57]">${Number(row.jam_kerja).toLocaleString('id-ID', { maximumFractionDigits: 1 })}</td>
-          ${isAdmin ? `
-            <td class="py-3 px-3 text-center">
-              <div class="inline-flex items-center gap-1.5">
-                <button onclick="openRecordModal('${type}', '${row.docId}')" class="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100" title="Edit">
-                  <i class="fa-solid fa-pen-to-square text-xs"></i>
-                </button>
-                <button onclick="deleteRecord('${type}', '${row.docId}')" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100" title="Hapus">
-                  <i class="fa-solid fa-trash text-xs"></i>
-                </button>
-              </div>
-            </td>
-          ` : ''}
-        </tr>
-      `).join('');
-    }
-
-    function renderPetugasTable() {
-      const tbody = document.getElementById('table-petugas-body');
-      const list = state.users_petugas;
-      if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-gray-400 text-xs">Belum ada data petugas.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = list.map(p => `
-        <tr class="hover:bg-gray-50/80 transition-colors">
-          <td class="py-3 px-3 font-mono text-xs font-bold text-[#0B5B57]">${p.id_petugas}</td>
-          <td class="py-3 px-3 font-semibold text-gray-800">${p.nama}</td>
-          <td class="py-3 px-3 text-xs text-gray-500">${p.lokasi || '-'}</td>
-          <td class="py-3 px-3 font-mono text-xs text-gray-500">${p.password}</td>
-          <td class="py-3 px-3 text-center">
-            <div class="inline-flex items-center gap-1.5">
-              <button onclick="openPetugasModal('${p.docId}')" class="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100" title="Edit">
-                <i class="fa-solid fa-pen-to-square text-xs"></i>
-              </button>
-              <button onclick="deletePetugas('${p.docId}')" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100" title="Hapus">
-                <i class="fa-solid fa-trash text-xs"></i>
-              </button>
-            </div>
+      tbody.innerHTML = list.map(w => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-3 px-3 font-mono font-bold text-sidebar whitespace-nowrap">${w.id_wo}</td>
+          <td class="py-3 px-3 font-medium text-slate-700">${w.nama_wo}</td>
+          <td class="py-3 px-3 whitespace-nowrap">${getStatusBadge(w.status)}</td>
+          <td class="py-3 px-3 text-slate-600">${w.sumber_corrective}</td>
+          <td class="py-3 px-3 text-right font-bold text-slate-800">${(parseFloat(w.total_durasi_jam) || 0).toFixed(2)}</td>
+          <td class="py-3 px-3 text-slate-700 font-medium whitespace-nowrap">${w.manpower}</td>
+          <td class="py-3 px-3 text-slate-500 whitespace-nowrap">${w.tanggal_dibuat || '-'}</td>
+          <td class="py-3 px-3 text-center whitespace-nowrap ${currentUser?.role === 'admin' ? '' : 'hidden'}">
+            <button data-edit-wo="${w.docId}" class="p-1.5 rounded-lg bg-blue-50 text-accent-blue hover:bg-blue-100 mr-1 transition" title="Edit">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            <button data-del-wo="${w.docId}" class="p-1.5 rounded-lg bg-red-50 text-accent-red hover:bg-red-100 transition" title="Hapus">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
           </td>
         </tr>
       `).join('');
+
+      lucide.createIcons();
+
+      tbody.querySelectorAll('[data-edit-wo]').forEach(btn => {
+        btn.addEventListener('click', () => openWOModal(btn.dataset.editWo));
+      });
+      tbody.querySelectorAll('[data-del-wo]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.delWo;
+          showConfirm('Hapus Work Order', 'Apakah Anda yakin ingin menghapus Work Order ini?', async () => {
+            if (IS_PREVIEW) {
+              workOrders = workOrders.filter(w => w.docId !== id);
+            } else {
+              await fs.deleteDoc(fs.doc(db, 'work_orders', id));
+              workOrders = workOrders.filter(w => w.docId !== id);
+            }
+            renderAll();
+            showToast('Work Order berhasil dihapus');
+          });
+        });
+      });
     }
 
-    // ---------------------------------------------------------
-    // 7. CRUD Operations (Corrective / Preventive Records)
-    // ---------------------------------------------------------
-    window.openRecordModal = (type, docId = '') => {
-      const colName = type === 'corrective' ? 'corrective_records' : 'preventive_records';
-      const selectEl = document.getElementById('rec-petugas-id');
-      if (!state.users_petugas.length) {
-        showToast('Tambahkan data Petugas terlebih dahulu!', 'info');
+    const woModal = document.getElementById('wo-modal');
+    function openWOModal(docId = null) {
+      const form = document.getElementById('wo-form');
+      form.reset();
+      document.getElementById('wo-doc-id').value = docId || '';
+      if (docId) {
+        const w = workOrders.find(x => x.docId === docId);
+        document.getElementById('wo-modal-title').textContent = 'Edit Work Order';
+        document.getElementById('wo-input-id').value = w.id_wo || '';
+        document.getElementById('wo-input-nama').value = w.nama_wo || '';
+        document.getElementById('wo-input-status').value = w.status || 'Selesai';
+        document.getElementById('wo-input-sumber').value = w.sumber_corrective || 'Corrective';
+        document.getElementById('wo-input-durasi').value = w.total_durasi_jam || 0;
+        document.getElementById('wo-input-manpower').value = w.manpower || '';
+        document.getElementById('wo-input-tanggal').value = w.tanggal_dibuat || new Date().toISOString().split('T')[0];
+      } else {
+        document.getElementById('wo-modal-title').textContent = 'Tambah Work Order';
+        document.getElementById('wo-input-tanggal').value = new Date().toISOString().split('T')[0];
+      }
+      woModal.classList.remove('hidden');
+      woModal.classList.add('flex');
+    }
+    const closeWOModal = () => { woModal.classList.add('hidden'); woModal.classList.remove('flex'); };
+    document.getElementById('btn-add-wo').addEventListener('click', () => openWOModal());
+    document.getElementById('btn-delete-db-wo').addEventListener('click', () => handleDeleteDatabaseWO());
+    document.getElementById('settings-delete-db-btn').addEventListener('click', () => handleDeleteDatabaseWO());
+    document.getElementById('wo-modal-close').addEventListener('click', closeWOModal);
+    document.getElementById('wo-cancel-btn').addEventListener('click', closeWOModal);
+
+    async function handleDeleteDatabaseWO() {
+      if (currentUser?.role !== 'admin') {
+        showToast('Hanya Admin yang dapat menghapus database Work Order.', 'error');
         return;
       }
-      selectEl.innerHTML = state.users_petugas.map(p => `<option value="${p.id_petugas}">${p.nama} (${p.id_petugas})</option>`).join('');
 
-      document.getElementById('rec-type').value = type;
-      document.getElementById('rec-id').value = docId;
-
-      if (docId) {
-        const existing = state[colName].find(r => r.docId === docId);
-        document.getElementById('modal-record-title').textContent = `Edit Data ${type === 'corrective' ? 'Corrective' : 'Preventive'}`;
-        selectEl.value = existing.id_petugas;
-        document.getElementById('rec-periode').value = existing.periode || 'Desember 2026';
-        document.getElementById('rec-wo').value = existing.work_order;
-        document.getElementById('rec-jam').value = existing.jam_kerja;
-      } else {
-        document.getElementById('modal-record-title').textContent = `Tambah Data ${type === 'corrective' ? 'Corrective' : 'Preventive'}`;
-        document.getElementById('rec-periode').value = 'Desember 2026';
-        document.getElementById('rec-wo').value = '';
-        document.getElementById('rec-jam').value = '';
+      const totalCount = workOrders.length;
+      if (totalCount === 0) {
+        showToast('Database Work Order sudah kosong.', 'info');
+        return;
       }
-      document.getElementById('modal-record').classList.remove('hidden');
-    };
 
-    window.saveRecord = async (e) => {
+      showConfirm(
+        'Hapus Seluruh Database WO',
+        `Tindakan ini akan menghapus permanen ${totalCount} data Work Order agar Anda bisa menggantinya dengan database baru. Lanjutkan?`,
+        async () => {
+          try {
+            if (IS_PREVIEW || !db) {
+              workOrders = [];
+              correctiveWO = [];
+              preventiveWO = [];
+            } else {
+              showToast('Menghapus data di Firestore...', 'info');
+              const snap = await fs.getDocs(fs.collection(db, 'work_orders'));
+              for (const d of snap.docs) {
+                await fs.deleteDoc(fs.doc(db, 'work_orders', d.id));
+              }
+              workOrders = [];
+            }
+            selectedPetugas = 'ALL';
+            renderAll();
+            showToast('Seluruh database Work Order berhasil dihapus. Silakan hubungkan Spreadsheet baru.');
+          } catch (err) {
+            showToast('Gagal menghapus database: ' + err.message, 'error');
+          }
+        }
+      );
+    }
+
+    document.getElementById('wo-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const type = document.getElementById('rec-type').value;
-      const docId = document.getElementById('rec-id').value;
-      const colName = type === 'corrective' ? 'corrective_records' : 'preventive_records';
-      const idPetugas = document.getElementById('rec-petugas-id').value;
-      const petObj = state.users_petugas.find(p => p.id_petugas === idPetugas);
-
+      const docId = document.getElementById('wo-doc-id').value;
       const payload = {
-        id_petugas: idPetugas,
-        nama_petugas: petObj ? petObj.nama : idPetugas,
-        periode: document.getElementById('rec-periode').value.trim(),
-        work_order: Number(document.getElementById('rec-wo').value),
-        jam_kerja: Number(document.getElementById('rec-jam').value),
-        updated_at: new Date().toISOString()
+        id_wo: document.getElementById('wo-input-id').value.trim(),
+        nama_wo: document.getElementById('wo-input-nama').value.trim(),
+        status: document.getElementById('wo-input-status').value,
+        sumber_corrective: document.getElementById('wo-input-sumber').value,
+        total_durasi_jam: parseFloat(document.getElementById('wo-input-durasi').value) || 0,
+        manpower: document.getElementById('wo-input-manpower').value.trim().toUpperCase(),
+        tanggal_dibuat: document.getElementById('wo-input-tanggal').value
       };
 
       try {
         if (IS_PREVIEW) {
           if (docId) {
-            const idx = state[colName].findIndex(r => r.docId === docId);
-            if (idx > -1) state[colName][idx] = { docId, ...payload };
+            const idx = workOrders.findIndex(w => w.docId === docId);
+            if (idx !== -1) workOrders[idx] = { docId, ...payload };
           } else {
-            state[colName].push({ docId: `${type}_${Date.now()}`, ...payload });
+            workOrders.unshift({ docId: 'wo_' + Date.now(), ...payload });
           }
-          renderAll();
         } else {
-          const { collection, addDoc, doc, updateDoc } = fbModules.fsMod;
           if (docId) {
-            await updateDoc(doc(fbDb, colName, docId), payload);
+            await fs.updateDoc(fs.doc(db, 'work_orders', docId), payload);
+            const idx = workOrders.findIndex(w => w.docId === docId);
+            if (idx !== -1) workOrders[idx] = { docId, ...payload };
           } else {
-            await addDoc(collection(fbDb, colName), payload);
+            const ref = await fs.addDoc(fs.collection(db, 'work_orders'), payload);
+            workOrders.unshift({ docId: ref.id, ...payload });
           }
         }
-        closeModal('modal-record');
-        showToast('Data berhasil disimpan!');
+        closeWOModal();
+        renderAll();
+        showToast(docId ? 'Work Order diperbarui' : 'Work Order ditambahkan');
       } catch (err) {
-        showToast(err.message, 'error');
+        showToast('Gagal menyimpan WO: ' + err.message, 'error');
       }
-    };
+    });
 
-    window.deleteRecord = (type, docId) => {
-      const colName = type === 'corrective' ? 'corrective_records' : 'preventive_records';
-      openConfirm('Hapus catatan kinerja ini secara permanen?', async () => {
-        try {
-          if (IS_PREVIEW) {
-            state[colName] = state[colName].filter(r => r.docId !== docId);
-            renderAll();
-          } else {
-            const { doc, deleteDoc } = fbModules.fsMod;
-            await deleteDoc(doc(fbDb, colName, docId));
-          }
-          showToast('Data berhasil dihapus.');
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
+    // ==================== CRUD PETUGAS ====================
+    function renderCrudPetugas() {
+      const tbody = document.getElementById('crud-petugas-tbody');
+      if (usersPetugas.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">Belum ada akun Petugas terdaftar.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = usersPetugas.map(p => {
+        const wos = workOrders.filter(w => (w.manpower || '').toLowerCase() === (p.nama_lengkap || '').toLowerCase());
+        const dur = wos.reduce((s, w) => s + (parseFloat(w.total_durasi_jam) || 0), 0);
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 px-3 font-mono font-bold text-sidebar">${p.nip}</td>
+            <td class="py-3 px-3 font-semibold text-slate-800">${p.nama_lengkap}</td>
+            <td class="py-3 px-3 font-bold text-slate-700">${wos.length} WO</td>
+            <td class="py-3 px-3 font-bold text-slate-700">${dur.toFixed(2)} Jam</td>
+            <td class="py-3 px-3">
+              ${p.aktif
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">Aktif</span>`
+                : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">Nonaktif</span>`}
+            </td>
+            <td class="py-3 px-3 text-center whitespace-nowrap">
+              <button data-edit-ptg="${p.docId}" class="p-1.5 rounded-lg bg-blue-50 text-accent-blue hover:bg-blue-100 mr-1 transition" title="Edit">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <button data-del-ptg="${p.docId}" class="p-1.5 rounded-lg bg-red-50 text-accent-red hover:bg-red-100 transition" title="Hapus">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+
+      tbody.querySelectorAll('[data-edit-ptg]').forEach(btn => {
+        btn.addEventListener('click', () => openPetugasModal(btn.dataset.editPtg));
       });
-    };
+      tbody.querySelectorAll('[data-del-ptg]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.delPtg;
+          showConfirm('Hapus Akun Petugas', 'Apakah Anda yakin ingin menghapus akun petugas ini?', async () => {
+            if (IS_PREVIEW) {
+              usersPetugas = usersPetugas.filter(p => p.docId !== id);
+            } else {
+              await fs.deleteDoc(fs.doc(db, 'users_petugas', id));
+              usersPetugas = usersPetugas.filter(p => p.docId !== id);
+            }
+            renderAll();
+            showToast('Akun Petugas berhasil dihapus');
+          });
+        });
+      });
+    }
 
-    // ---------------------------------------------------------
-    // 8. CRUD Operations (Petugas)
-    // ---------------------------------------------------------
-    window.openPetugasModal = (docId = '') => {
-      document.getElementById('pet-doc-id').value = docId;
+    const ptgModal = document.getElementById('petugas-modal');
+    function openPetugasModal(docId = null) {
+      document.getElementById('petugas-form').reset();
+      document.getElementById('petugas-doc-id').value = docId || '';
       if (docId) {
-        const p = state.users_petugas.find(x => x.docId === docId);
-        document.getElementById('modal-petugas-title').textContent = 'Edit Profil Petugas';
-        document.getElementById('pet-id').value = p.id_petugas;
-        document.getElementById('pet-pass').value = p.password;
-        document.getElementById('pet-nama').value = p.nama;
-        document.getElementById('pet-lokasi').value = p.lokasi || '';
+        const p = usersPetugas.find(x => x.docId === docId);
+        document.getElementById('petugas-modal-title').textContent = 'Edit Akun Petugas';
+        document.getElementById('petugas-input-nip').value = p.nip || '';
+        document.getElementById('petugas-input-nama').value = p.nama_lengkap || '';
+        document.getElementById('petugas-input-password').value = p.password || '';
+        document.getElementById('petugas-input-aktif').checked = !!p.aktif;
       } else {
-        document.getElementById('modal-petugas-title').textContent = 'Tambah Petugas Baru';
-        document.getElementById('pet-id').value = '';
-        document.getElementById('pet-pass').value = '';
-        document.getElementById('pet-nama').value = '';
-        document.getElementById('pet-lokasi').value = '';
+        document.getElementById('petugas-modal-title').textContent = 'Tambah Akun Petugas';
+        document.getElementById('petugas-input-aktif').checked = true;
       }
-      document.getElementById('modal-petugas').classList.remove('hidden');
-    };
+      ptgModal.classList.remove('hidden');
+      ptgModal.classList.add('flex');
+    }
+    const closePtgModal = () => { ptgModal.classList.add('hidden'); ptgModal.classList.remove('flex'); };
+    document.getElementById('btn-add-petugas').addEventListener('click', () => openPetugasModal());
+    document.getElementById('petugas-modal-close').addEventListener('click', closePtgModal);
+    document.getElementById('petugas-cancel-btn').addEventListener('click', closePtgModal);
 
-    window.savePetugas = async (e) => {
+    document.getElementById('petugas-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const docId = document.getElementById('pet-doc-id').value;
+      const docId = document.getElementById('petugas-doc-id').value;
       const payload = {
-        id_petugas: document.getElementById('pet-id').value.trim(),
-        password: document.getElementById('pet-pass').value.trim(),
-        nama: document.getElementById('pet-nama').value.trim(),
-        lokasi: document.getElementById('pet-lokasi').value.trim(),
-        role: 'user'
+        nip: document.getElementById('petugas-input-nip').value.trim(),
+        nama_lengkap: document.getElementById('petugas-input-nama').value.trim().toUpperCase(),
+        password: document.getElementById('petugas-input-password').value,
+        role: 'petugas',
+        aktif: document.getElementById('petugas-input-aktif').checked
       };
 
       try {
         if (IS_PREVIEW) {
           if (docId) {
-            const idx = state.users_petugas.findIndex(x => x.docId === docId);
-            if (idx > -1) state.users_petugas[idx] = { docId, ...payload };
+            const idx = usersPetugas.findIndex(p => p.docId === docId);
+            if (idx !== -1) usersPetugas[idx] = { docId, ...payload };
           } else {
-            state.users_petugas.push({ docId: `pet_${Date.now()}`, ...payload });
+            usersPetugas.push({ docId: 'ptg_' + Date.now(), ...payload });
           }
-          renderAll();
         } else {
-          const { collection, addDoc, doc, updateDoc } = fbModules.fsMod;
           if (docId) {
-            await updateDoc(doc(fbDb, 'users_petugas', docId), payload);
+            await fs.updateDoc(fs.doc(db, 'users_petugas', docId), payload);
+            const idx = usersPetugas.findIndex(p => p.docId === docId);
+            if (idx !== -1) usersPetugas[idx] = { docId, ...payload };
           } else {
-            await addDoc(collection(fbDb, 'users_petugas'), payload);
+            const ref = await fs.addDoc(fs.collection(db, 'users_petugas'), payload);
+            usersPetugas.push({ docId: ref.id, ...payload });
           }
         }
-        closeModal('modal-petugas');
-        showToast('Akun petugas berhasil disimpan!');
+        closePtgModal();
+        renderAll();
+        showToast(docId ? 'Akun Petugas diperbarui' : 'Akun Petugas ditambahkan');
       } catch (err) {
-        showToast(err.message, 'error');
+        showToast('Gagal menyimpan Petugas: ' + err.message, 'error');
       }
-    };
+    });
 
-    window.deletePetugas = (docId) => {
-      openConfirm('Hapus akun petugas ini?', async () => {
-        try {
-          if (IS_PREVIEW) {
-            state.users_petugas = state.users_petugas.filter(x => x.docId !== docId);
-            renderAll();
-          } else {
-            const { doc, deleteDoc } = fbModules.fsMod;
-            await deleteDoc(doc(fbDb, 'users_petugas', docId));
-          }
-          showToast('Akun petugas dihapus.');
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
+    // ==================== LAPORAN ====================
+    function buildRekapData() {
+      const map = {};
+      const src = currentUser?.role === 'petugas' ? getFilteredWO() : workOrders;
+      src.forEach(w => {
+        const name = w.manpower || 'Tidak Diketahui';
+        if (!map[name]) map[name] = { name, total: 0, selesai: 0, proses: 0, sendback: 0, durasi: 0 };
+        map[name].total += 1;
+        if (w.status === 'Selesai') map[name].selesai += 1;
+        else if (w.status === 'Sedang Dikerjakan') map[name].proses += 1;
+        else map[name].sendback += 1;
+        map[name].durasi += parseFloat(w.total_durasi_jam) || 0;
       });
-    };
+      return Object.values(map).sort((a, b) => b.total - a.total);
+    }
+
+    function renderLaporan() {
+      const rows = buildRekapData();
+      const tbody = document.getElementById('laporan-tbody');
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">Belum ada data untuk direkap.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-bold text-slate-800">${r.name}</td>
+          <td class="py-3 px-3 text-center font-bold text-sidebar">${r.total}</td>
+          <td class="py-3 px-3 text-center text-teal-600 font-semibold">${r.selesai}</td>
+          <td class="py-3 px-3 text-center text-amber-600 font-semibold">${r.proses}</td>
+          <td class="py-3 px-3 text-center text-red-600 font-semibold">${r.sendback}</td>
+          <td class="py-3 px-3 text-right font-bold text-slate-800">${r.durasi.toFixed(2)}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      const rows = buildRekapData();
+      if (rows.length === 0) {
+        showToast('Tidak ada data untuk diekspor', 'error');
+        return;
+      }
+      let csv = 'Nama Petugas,Total ID WO,Selesai,Sedang Dikerjakan,Send Back,Total Durasi (Jam)\n';
+      rows.forEach(r => {
+        csv += `"${r.name}",${r.total},${r.selesai},${r.proses},${r.sendback},${r.durasi.toFixed(2)}\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_Penilaian_Petugas_WO_${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File CSV berhasil diunduh');
+    });
+
+    document.getElementById('btn-print-report').addEventListener('click', () => window.print());
+
+    // ==================== IMPORT & LIVE SHEET SYNC ====================
+    let pendingImportRows = [];
+    const importModal = document.getElementById('import-modal');
+    const tabImportFile = document.getElementById('tab-import-file');
+    const tabImportUrl = document.getElementById('tab-import-url');
+    const panelImportFile = document.getElementById('panel-import-file');
+    const panelImportUrl = document.getElementById('panel-import-url');
+    const importApplyBtn = document.getElementById('import-apply-btn');
+
+    function openImportModal() {
+      pendingImportRows = [];
+      document.getElementById('import-file-input').value = '';
+      document.getElementById('import-file-name').classList.add('hidden');
+      document.getElementById('import-url-input').value = sheetSyncUrl || DEFAULT_SHEET_URL;
+      document.getElementById('sheet-auto-sync').checked = sheetAutoSyncEnabled;
+      document.getElementById('sheet-sync-interval').value = String(sheetSyncIntervalMs);
+      document.getElementById('import-preview-wrapper').classList.add('hidden');
+      importApplyBtn.disabled = true;
+      importModal.classList.remove('hidden');
+      importModal.classList.add('flex');
+      lucide.createIcons();
+    }
+    function closeImportModal() {
+      importModal.classList.add('hidden');
+      importModal.classList.remove('flex');
+    }
+
+    document.getElementById('btn-open-import').addEventListener('click', openImportModal);
+    document.getElementById('import-modal-close').addEventListener('click', closeImportModal);
+    document.getElementById('import-cancel-btn').addEventListener('click', closeImportModal);
+
+    tabImportUrl.addEventListener('click', () => {
+      tabImportUrl.className = 'py-2 text-xs font-bold rounded-lg bg-white text-sidebar shadow-sm transition flex items-center justify-center gap-1.5';
+      tabImportFile.className = 'py-2 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-700 transition flex items-center justify-center gap-1.5';
+      panelImportUrl.classList.remove('hidden');
+      panelImportFile.classList.add('hidden');
+    });
+
+    tabImportFile.addEventListener('click', () => {
+      tabImportFile.className = 'py-2 text-xs font-bold rounded-lg bg-white text-sidebar shadow-sm transition flex items-center justify-center gap-1.5';
+      tabImportUrl.className = 'py-2 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-700 transition flex items-center justify-center gap-1.5';
+      panelImportFile.classList.remove('hidden');
+      panelImportUrl.classList.add('hidden');
+    });
+
+    function showImportPreview(rows) {
+      pendingImportRows = rows.filter(r => r.id_wo && r.nama_wo);
+      const wrapper = document.getElementById('import-preview-wrapper');
+      const tbody = document.getElementById('import-preview-tbody');
+      document.getElementById('import-preview-count').textContent = pendingImportRows.length;
+
+      if (pendingImportRows.length === 0) {
+        wrapper.classList.add('hidden');
+        importApplyBtn.disabled = true;
+        showToast('Tidak ada baris data valid yang terbaca.', 'error');
+        return;
+      }
+
+      tbody.innerHTML = pendingImportRows.slice(0, 15).map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-1.5 px-2.5 font-mono font-bold text-sidebar whitespace-nowrap">${r.id_wo}</td>
+          <td class="py-1.5 px-2.5 max-w-[160px] truncate">${r.nama_wo}</td>
+          <td class="py-1.5 px-2.5 whitespace-nowrap">${r.status}</td>
+          <td class="py-1.5 px-2.5">${r.sumber_corrective}</td>
+          <td class="py-1.5 px-2.5 text-right font-semibold">${r.total_durasi_jam.toFixed(2)}</td>
+          <td class="py-1.5 px-2.5 whitespace-nowrap">${r.manpower}</td>
+        </tr>
+      `).join('');
+
+      wrapper.classList.remove('hidden');
+      importApplyBtn.disabled = false;
+      showToast(`Berhasil membaca ${pendingImportRows.length} baris data!`, 'success');
+    }
+
+    document.getElementById('import-file-input').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const nameEl = document.getElementById('import-file-name');
+      nameEl.textContent = `File terpilih: ${file.name}`;
+      nameEl.classList.remove('hidden');
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: 'array' });
+        const firstSheet = workbook.SheetNames[0];
+        const jsonRows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheet], { defval: '' });
+        const mapped = jsonRows.map((row, idx) => mapImportedRow(row, idx));
+        showImportPreview(mapped);
+      } catch (err) {
+        showToast('Gagal membaca file: ' + err.message, 'error');
+      }
+    });
+
+    document.getElementById('btn-fetch-url').addEventListener('click', async () => {
+      const rawUrl = document.getElementById('import-url-input').value.trim();
+      if (!rawUrl) {
+        showToast('Masukkan URL file atau Google Sheets terlebih dahulu.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-fetch-url');
+      const oldHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = 'Membaca...';
+
+      try {
+        lastSheetHash = '';
+        const { rows } = await fetchSpreadsheetRows(rawUrl, false);
+        showImportPreview(rows);
+      } catch (err) {
+        showToast('Gagal mengambil data dari URL (pastikan link publik/CORS diizinkan): ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
+        lucide.createIcons();
+      }
+    });
+
+    importApplyBtn.addEventListener('click', async () => {
+      if (pendingImportRows.length === 0) return;
+      const mode = document.querySelector('input[name="import-mode"]:checked').value;
+      const urlVal = document.getElementById('import-url-input').value.trim();
+      sheetAutoSyncEnabled = document.getElementById('sheet-auto-sync').checked;
+      sheetSyncIntervalMs = parseInt(document.getElementById('sheet-sync-interval').value, 10) || 30000;
+
+      if (mode === 'live_sheet' && urlVal) {
+        sheetSyncUrl = urlVal;
+        syncActiveWorkOrdersFromSheets();
+        restartSheetPolling();
+        closeImportModal();
+        renderAll();
+        navigateTo('dashboard');
+        showToast(`Sinkronisasi aktif (${sheetSyncIntervalMs / 1000}s). Perubahan Spreadsheet otomatis masuk ke Dashboard!`);
+        return;
+      }
+
+      workOrders = [...pendingImportRows];
+      closeImportModal();
+      renderAll();
+      navigateTo('dashboard');
+      showToast(`${pendingImportRows.length} data snapshot diterapkan ke Dashboard (hemat kuota Firestore).`);
+    });
+
+    // ==================== BOOTSTRAP ====================
+    (async () => {
+      await initBackend();
+    })();
   </script>
 </body>
 </html>
